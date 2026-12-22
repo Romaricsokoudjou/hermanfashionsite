@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import clsx from "clsx";
-import { BookOpen, Building2, ChartColumn, ClipboardList, DoorOpen, Images, FileText, HelpCircle, Image as ImageIcon, LayoutDashboard, LogOut, Menu, MessageSquare, Newspaper, Quote, Tags, Users, X, ExternalLink } from "lucide-react";
+import { BookOpen, Building2, ChartColumn, ClipboardList, DoorOpen, Images, FileText, HelpCircle, Image as ImageIcon, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquare, Newspaper, Quote, Tags, Users, X, ExternalLink } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "./Logo";
 
@@ -67,6 +67,7 @@ export function AdminNav({ counts, name, logo }: { counts: { pending: number; me
         </nav>
         <div className="space-y-1 border-t border-white/10 p-4">
           <Link href="/" target="_blank" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"><ExternalLink className="h-4 w-4" /> Voir le site</Link>
+          <Link href="/espace/profil" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"><KeyRound className="h-4 w-4" /> Changer mon mot de passe</Link>
           <form action={logoutAction}>
             <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"><LogOut className="h-4 w-4" /> Se déconnecter</button>
           </form>
