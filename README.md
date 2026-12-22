@@ -23,8 +23,9 @@ npm run dev                  # http://localhost:3000
 ```
 
 Au premier lancement, la base est créée et initialisée automatiquement (tarifs, 9 formations, 2 centres, FAQ, galerie).
-Administrateur par défaut : `admin@hermanfashion.cm` / `HermanFashion@2026` → **à changer immédiatement** via `ADMIN_PASSWORD`
-(défini *avant* le premier démarrage) ou en créant un autre administrateur puis en retirant les droits du compte par défaut.
+Administrateur initial : `admin@hermanfashion.cm` (ou `ADMIN_EMAIL`). Son mot de passe est `ADMIN_PASSWORD` s'il est défini
+*avant* le premier démarrage ; sinon un mot de passe aléatoire est généré et affiché une seule fois dans les journaux du serveur.
+Il se change ensuite dans l'administration → « Changer mon mot de passe ».
 
 ## Mise en ligne recommandée : Vercel + Neon (≈ 15 minutes)
 

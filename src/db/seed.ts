@@ -139,9 +139,11 @@ export async function ensureSeed(db: DB) {
   const admins = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.role, "admin")).limit(1);
   if (admins.length === 0) {
     const email = (process.env.ADMIN_EMAIL || "admin@hermanfashion.cm").toLowerCase();
-    const password = process.env.ADMIN_PASSWORD || "HermanFashion@2026";
+    // Aucun mot de passe par défaut écrit dans le code : ADMIN_PASSWORD, sinon un mot de passe aléatoire affiché une seule fois
+    const crypto = await import("node:crypto");
+    const password = process.env.ADMIN_PASSWORD || `HF-${crypto.randomBytes(6).toString("base64url")}`;
     if (!process.env.ADMIN_PASSWORD) {
-      console.warn("[herman-fashion] ADMIN_PASSWORD non défini : mot de passe administrateur par défaut utilisé. Changez-le immédiatement.");
+      console.warn(`[herman-fashion] Compte administrateur créé : ${email} / ${password} — changez ce mot de passe après la première connexion.`);
     }
     await db
       .insert(s.users)
