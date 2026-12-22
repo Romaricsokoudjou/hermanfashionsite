@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
+import { siteImage } from "@/lib/site-images";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { notifications } from "@/db/schema";
@@ -7,11 +9,16 @@ import { getCentres, getFormations, getSettings } from "@/lib/data";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
-import { HermanAI } from "@/components/HermanAI";
 import { RevealObserver } from "@/components/Reveal";
 import { Toast } from "@/components/Toast";
 
 export const dynamic = "force-dynamic";
+
+/** Image de partage réglable dans Administration → Images du site. */
+export async function generateMetadata(): Promise<Metadata> {
+  const share = siteImage(await getSettings(), "share");
+  return { openGraph: { type: "website", locale: "fr_FR", siteName: "HERMAN FASHION", images: [{ url: share.src, alt: share.alt }] } };
+}
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [user, formations, settings, centres] = await Promise.all([getCurrentUser(), getFormations(), getSettings(), getCentres()]);
@@ -30,8 +37,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SiteHeader user={user ? { firstName: user.firstName, role: user.role } : null} formations={nav} unread={unread} logo={settings.logo_url} />
       <main className="flex-1">{children}</main>
       <SiteFooter settings={settings} formations={nav} centres={centres} />
-      <WhatsAppButton number={settings.whatsapp} />
-      <HermanAI loggedIn={!!user} firstName={user?.firstName} />
+      <WhatsAppButton number={settings.whatsapp} logo={settings.logo_url} />
       <RevealObserver />
       <Suspense>
         <Toast />

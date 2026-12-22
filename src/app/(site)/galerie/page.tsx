@@ -18,7 +18,7 @@ export default async function GaleriePage() {
       <PageHero eyebrow="Galerie" title={<>Herman FASHION, <em className="text-brand-600">en images</em></>} text="Des photographies authentiques de nos salles, de nos apprenantes et de nos séances de travaux pratiques." />
       <section className="py-14 md:py-20">
         <div className="container-x">
-          <GalleryGrid items={images.map(({ id, url, title, category }) => ({ id, url, title, category }))} />
+          <GalleryGrid items={images.map(({ id, url, title, description, category }) => ({ id, url, title, description, category }))} />
         </div>
       </section>
       <section className="bg-ivory py-16 md:py-24">

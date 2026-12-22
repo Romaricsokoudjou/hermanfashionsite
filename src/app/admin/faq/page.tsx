@@ -31,7 +31,7 @@ export default async function AdminFaq() {
   const list = await db.select().from(faqs).orderBy(asc(faqs.sortOrder), asc(faqs.id));
   return (
     <div>
-      <AdminHeader title="Questions fréquentes" text="Les réponses publiées alimentent aussi HERMAN AI." />
+      <AdminHeader title="Questions fréquentes" text="Les réponses publiées s'affichent sur la page Questions fréquentes." />
       <div className="space-y-4">
         <Panel title="Ajouter une question"><F /></Panel>
         {list.map((f) => <Panel key={f.id}><F f={f} /></Panel>)}

@@ -6,6 +6,7 @@ import { FormationCard, SectionHeading } from "@/components/ui";
 import { PlanCard } from "@/components/PlanCard";
 import { VideoEmbed } from "@/components/VideoEmbed";
 import { mapsDirections } from "@/lib/format";
+import { emphasisParts, heroText, siteImage } from "@/lib/site-images";
 
 export default async function HomePage() {
   const [formations, plans, centres, settings, testimonials, gallery, videos] = await Promise.all([
@@ -17,6 +18,10 @@ export default async function HomePage() {
     getGallery("image"),
     getVideosBySlot(["presentation", "immersion", "temoignages"]),
   ]);
+  const heroMain = siteImage(settings, "home_hero_main");
+  const heroSmall = siteImage(settings, "home_hero_small");
+  const aboutImg = siteImage(settings, "home_about");
+  const titleLines = heroText(settings, "hero_title").split(/\n+/).filter(Boolean);
   const diplomas = plans.map((p) => p.diploma).filter(Boolean).join(" · ");
   const byCat = new Map<string, typeof gallery>();
   for (const g of gallery) byCat.set(g.category, [...(byCat.get(g.category) || []), g]);
@@ -48,20 +53,24 @@ export default async function HomePage() {
         <div className="pointer-events-none absolute -bottom-40 -left-40 h-[26rem] w-[26rem] rounded-full bg-brand-100 blur-3xl" />
         <div className="container-x relative grid items-center gap-14 pb-16 pt-10 md:pt-16 lg:grid-cols-[1.05fr_.95fr] lg:pb-24">
           <div>
-            <p className="eyebrow fade-up">Centre de formation professionnelle · Douala</p>
+            <p className="eyebrow fade-up">{heroText(settings, "hero_eyebrow")}</p>
             <h1 className="h-display fade-up mt-6 text-[3.1rem] text-ink sm:text-[4.4rem] xl:text-[5.4rem]" style={{ animationDelay: ".08s" }}>
-              Révélez votre <em className="bg-gradient-to-r from-brand-500 to-brand-700 bg-clip-text font-medium text-transparent">talent</em>.
-              <br />
-              Construisez votre avenir.
+              {titleLines.map((line, i) => (
+                <span key={i} className="block">
+                  {emphasisParts(line).map((p, j) =>
+                    p.em ? <em key={j} className="bg-gradient-to-r from-brand-500 to-brand-700 bg-clip-text font-medium text-transparent">{p.text}</em> : <span key={j}>{p.text}</span>,
+                  )}
+                </span>
+              ))}
             </h1>
             <p className="fade-up mt-7 max-w-xl text-[1.08rem] leading-relaxed text-ink-soft" style={{ animationDelay: ".16s" }}>
-              Herman FASHION vous accompagne dans l&apos;apprentissage des métiers de la beauté et du bien-être grâce à des formations professionnelles, pratiques et adaptées aux exigences du marché.
+              {heroText(settings, "hero_text")}
             </p>
             <div className="fade-up mt-9 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: ".24s" }}>
               <Link href="/formations" className="btn btn-primary">
-                Découvrir nos formations <ArrowRight className="h-4 w-4" />
+                {heroText(settings, "hero_cta_primary")} <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link href="/inscription" className="btn btn-ghost">Rejoindre Herman FASHION</Link>
+              <Link href="/inscription" className="btn btn-ghost">{heroText(settings, "hero_cta_secondary")}</Link>
             </div>
             <dl className="fade-up mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-line pt-8" style={{ animationDelay: ".32s" }}>
               {[
@@ -79,18 +88,18 @@ export default async function HomePage() {
 
           <div className="fade-up relative mx-auto w-full max-w-[560px]" style={{ animationDelay: ".2s" }}>
             <div className="arch relative aspect-[4/5] overflow-hidden shadow-lift ring-8 ring-white">
-              <Media src="/images/photos/hf-6334.webp" alt="Apprenantes de Herman FASHION en séance de travaux pratiques" sizes="(min-width:1024px) 45vw, 92vw" priority className="object-[50%_30%]" />
+              <Media src={heroMain.src} alt={heroMain.alt} sizes="(min-width:1024px) 45vw, 92vw" priority className="object-[50%_30%]" />
               <div className="absolute inset-0 bg-gradient-to-t from-night/30 via-transparent to-transparent" />
             </div>
             <div className="absolute -bottom-8 -left-4 w-[44%] overflow-hidden rounded-[1.4rem] shadow-lift ring-[6px] ring-white sm:-left-10">
               <div className="relative aspect-[4/3]">
-                <Media src="/images/photos/hf-6249.webp" alt="Apprenantes en salle de cours" sizes="240px" />
+                <Media src={heroSmall.src} alt={heroSmall.alt} sizes="240px" />
               </div>
             </div>
             <div className="animate-float absolute -right-2 top-10 w-56 rounded-2xl border border-white/60 bg-white/85 p-4 shadow-lift backdrop-blur-md sm:-right-8">
-              <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-brand-700">Inscription</p>
-              <p className="mt-1 font-display text-2xl leading-tight">10 000 FCFA</p>
-              <p className="mt-1 text-xs text-ink-soft">Frais d&apos;inscription et polo inclus</p>
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-brand-700">{heroText(settings, "hero_badge_title")}</p>
+              <p className="mt-1 font-display text-2xl leading-tight">{heroText(settings, "hero_badge_value")}</p>
+              <p className="mt-1 text-xs text-ink-soft">{heroText(settings, "hero_badge_text")}</p>
             </div>
             <div className="absolute -bottom-5 right-4 flex items-center gap-3 rounded-full bg-night px-5 py-3 text-white shadow-lift">
               <GraduationCap className="h-5 w-5 text-brand-400" />
@@ -116,7 +125,7 @@ export default async function HomePage() {
         <div className="container-x grid items-center gap-14 lg:grid-cols-2">
           <div className="reveal relative">
             <div className="relative aspect-[5/4] overflow-hidden rounded-[2rem] shadow-lift">
-              <Media src="/images/photos/hf-6285.webp" alt="Une formatrice de Herman FASHION en cours avec ses apprenantes" sizes="(min-width:1024px) 50vw, 100vw" />
+              <Media src={aboutImg.src} alt={aboutImg.alt} sizes="(min-width:1024px) 50vw, 100vw" />
             </div>
             <div className="absolute -bottom-6 right-6 max-w-[260px] rounded-2xl bg-white p-5 shadow-lift ring-1 ring-line">
               <p className="font-display text-xl leading-snug">« {settings.slogan || "Transformez votre passion en talent."} »</p>

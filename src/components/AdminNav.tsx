@@ -4,16 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import clsx from "clsx";
-import { BookOpen, Building2, ClipboardList, FileText, HelpCircle, Image as ImageIcon, LayoutDashboard, LogOut, Menu, MessageSquare, Newspaper, Quote, Sparkles, Tags, Users, X, ExternalLink } from "lucide-react";
+import { BookOpen, Building2, ChartColumn, ClipboardList, DoorOpen, Images, FileText, HelpCircle, Image as ImageIcon, LayoutDashboard, LogOut, Menu, MessageSquare, Newspaper, Quote, Tags, Users, X, ExternalLink } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "./Logo";
 
 const GROUPS = [
   { title: "Pilotage", items: [
     { href: "/admin", label: "Tableau de bord", icon: LayoutDashboard, exact: true },
+    { href: "/admin/visiteurs", label: "Registre des visiteurs", icon: DoorOpen },
     { href: "/admin/inscriptions", label: "Inscriptions & paiements", icon: ClipboardList, badge: "pending" },
     { href: "/admin/utilisateurs", label: "Utilisateurs", icon: Users },
     { href: "/admin/messages", label: "Service client", icon: MessageSquare, badge: "messages" },
+    { href: "/admin/rapports", label: "Rapports", icon: ChartColumn },
   ] },
   { title: "Catalogue", items: [
     { href: "/admin/formations", label: "Formations", icon: BookOpen },
@@ -21,12 +23,12 @@ const GROUPS = [
     { href: "/admin/centres", label: "Centres", icon: Building2 },
   ] },
   { title: "Contenus", items: [
+    { href: "/admin/images", label: "Images du site", icon: Images },
     { href: "/admin/contenus", label: "Contenus & coordonnées", icon: FileText },
     { href: "/admin/galerie", label: "Photos & vidéos", icon: ImageIcon },
     { href: "/admin/temoignages", label: "Témoignages", icon: Quote },
     { href: "/admin/actualites", label: "Actualités", icon: Newspaper },
     { href: "/admin/faq", label: "FAQ", icon: HelpCircle },
-    { href: "/admin/assistant", label: "HERMAN AI", icon: Sparkles },
   ] },
 ];
 

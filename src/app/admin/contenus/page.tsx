@@ -9,7 +9,7 @@ export default async function AdminContenus() {
   const s = await getSettings();
   return (
     <form action={saveSettingsAction} encType="multipart/form-data">
-      <AdminHeader title="Contenus & coordonnées" text="Textes institutionnels et coordonnées affichés sur le site et connus de HERMAN AI. Un champ vide masque la section correspondante.">
+      <AdminHeader title="Contenus & coordonnées" text="Textes institutionnels et coordonnées affichés sur le site. Un champ vide masque la section correspondante.">
         <SubmitButton pendingText="Enregistrement…">Enregistrer tout</SubmitButton>
       </AdminHeader>
       <div className="grid gap-6 xl:grid-cols-2">

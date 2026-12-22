@@ -41,8 +41,10 @@ export function slugify(s: string) {
 }
 
 export function whatsappLink(number: string, text?: string) {
-  const digits = (number || "").replace(/[^\d]/g, "");
+  let digits = (number || "").replace(/[^\d]/g, "");
   if (!digits) return "";
+  // Numéro camerounais saisi sans indicatif (ex. 6XX XX XX XX) : on ajoute 237
+  if (digits.length === 9 && digits.startsWith("6")) digits = `237${digits}`;
   return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
@@ -59,6 +61,7 @@ export const STATUS_LABELS: Record<string, string> = {
   paiement_partiel: "Paiement partiel",
   paiement_confirme: "Paiement confirmé",
   validee: "Inscription validée",
+  diplome: "Diplômé(e)",
   annulee: "Annulée",
 };
 
@@ -67,6 +70,7 @@ export const STATUS_TONES: Record<string, string> = {
   paiement_partiel: "bg-orange-50 text-orange-800 ring-orange-200",
   paiement_confirme: "bg-sky-50 text-sky-800 ring-sky-200",
   validee: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  diplome: "bg-violet-50 text-violet-800 ring-violet-200",
   annulee: "bg-stone-100 text-stone-600 ring-stone-200",
 };
 

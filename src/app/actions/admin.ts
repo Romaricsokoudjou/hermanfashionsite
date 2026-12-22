@@ -9,6 +9,7 @@ import { requireAdmin } from "@/lib/auth";
 import { computeStatus, notify, recomputeEnrollment, statusNotification } from "@/lib/enrollments";
 import { fcfa, slugify } from "@/lib/format";
 import { saveUpload } from "@/lib/storage";
+import { SITE_IMAGES } from "@/lib/site-images";
 
 /* ---------------------------------------------------------------- helpers */
 function str(fd: FormData, k: string, max = 20000) {
@@ -90,15 +91,25 @@ export async function setEnrollmentStateAction(fd: FormData) {
   if (!e) done("/admin/inscriptions", "Inscription introuvable.", "error");
   const patch: Partial<s.Enrollment> = {};
   if (op === "validate") Object.assign(patch, { validated: true, validatedAt: new Date(), cancelled: false });
-  if (op === "unvalidate") Object.assign(patch, { validated: false, validatedAt: null });
+  if (op === "unvalidate") Object.assign(patch, { validated: false, validatedAt: null, graduatedAt: null });
+  if (op === "graduate") {
+    if (!e.validated || e.cancelled) done(`/admin/inscriptions/${id}`, "Validez d'abord l'inscription avant de marquer l'apprenant diplômé.", "error");
+    const day = str(fd, "graduatedAt", 10);
+    Object.assign(patch, { graduatedAt: /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(`${day}T12:00:00+01:00`) : new Date(), promotion: str(fd, "promotion", 80) });
+  }
+  if (op === "ungraduate") Object.assign(patch, { graduatedAt: null });
   if (op === "cancel") Object.assign(patch, { cancelled: true, validated: false });
   if (op === "restore") Object.assign(patch, { cancelled: false });
   const next = { ...e, ...patch };
   const status = computeStatus(next);
   await db.update(s.enrollments).set({ ...patch, status, updatedAt: new Date() }).where(eq(s.enrollments.id, id));
-  const n = statusNotification(status, e.reference, Math.max(0, e.totalDue - e.amountPaid));
-  await notify(db, e.userId, n.title, n.body, `/espace/inscriptions/${id}`);
-  done(`/admin/inscriptions/${id}`, "Statut mis à jour.");
+  if (op === "graduate") {
+    await notify(db, e.userId, `${e.reference} — Félicitations, vous êtes diplômé(e) !`, `Herman FASHION vous félicite pour l'obtention de votre ${e.diploma || "diplôme"} en ${e.formationTitle}.`, `/espace/inscriptions/${id}`);
+  } else if (op !== "ungraduate") {
+    const n = statusNotification(status, e.reference, Math.max(0, e.totalDue - e.amountPaid));
+    await notify(db, e.userId, n.title, n.body, `/espace/inscriptions/${id}`);
+  }
+  done(`/admin/inscriptions/${id}`, op === "graduate" ? "Apprenant marqué diplômé." : "Statut mis à jour.");
 }
 
 export async function saveEnrollmentNoteAction(fd: FormData) {
@@ -235,12 +246,13 @@ export async function uploadMediaAction(fd: FormData) {
   const files = fd.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   const category = str(fd, "category", 80) || "Formations";
   const title = str(fd, "title", 200);
+  const description = str(fd, "description", 1000);
   if (!files.length) done("/admin/galerie", "Sélectionnez au moins un fichier.", "error");
   try {
     for (const file of files) {
       const url = await saveUpload(file);
       const type = file.type.startsWith("video/") ? "video" : "image";
-      await db.insert(s.media).values({ type, url, title, category, slot: type === "video" ? str(fd, "slot") || "immersion" : "" });
+      await db.insert(s.media).values({ type, url, title, description, category, slot: type === "video" ? str(fd, "slot") || "immersion" : "" });
     }
   } catch (e) {
     done("/admin/galerie", (e as Error).message, "error");
@@ -265,11 +277,17 @@ export async function updateMediaAction(fd: FormData) {
     await db.delete(s.media).where(eq(s.media.id, id));
     done("/admin/galerie", "Média supprimé.");
   }
-  await db
-    .update(s.media)
-    .set({ title: str(fd, "title", 200), category: str(fd, "category", 80), slot: str(fd, "slot", 40), sortOrder: int(fd, "sortOrder"), published: bool(fd, "published") })
-    .where(eq(s.media.id, id));
-  done("/admin/galerie", "Média mis à jour.");
+  const patch: Partial<s.Media> = { title: str(fd, "title", 200), description: str(fd, "description", 1000), category: str(fd, "category", 80), slot: str(fd, "slot", 40), sortOrder: int(fd, "sortOrder"), published: bool(fd, "published") };
+  const file = fd.get("file");
+  if (file instanceof File && file.size > 0) {
+    try {
+      patch.url = await saveUpload(file);
+    } catch (e) {
+      done("/admin/galerie", (e as Error).message, "error");
+    }
+  }
+  await db.update(s.media).set(patch).where(eq(s.media.id, id));
+  done("/admin/galerie", patch.url ? "Photo remplacée." : "Média mis à jour.");
 }
 
 /* ---------------------------------------------------------------- contenus simples */
@@ -330,21 +348,6 @@ export async function saveFaqAction(fd: FormData) {
   done("/admin/faq", "Question enregistrée.");
 }
 
-export async function saveKnowledgeAction(fd: FormData) {
-  await requireAdmin();
-  const db = await getDb();
-  const id = int(fd, "id");
-  if (str(fd, "op") === "delete") {
-    await db.delete(s.knowledgeEntries).where(eq(s.knowledgeEntries.id, id));
-    done("/admin/assistant", "Fiche supprimée.");
-  }
-  const values = { title: str(fd, "title", 200), content: str(fd, "content", 8000), sortOrder: int(fd, "sortOrder"), active: bool(fd, "active"), updatedAt: new Date() };
-  if (!values.title || !values.content) done("/admin/assistant", "Titre et contenu obligatoires.", "error");
-  if (id) await db.update(s.knowledgeEntries).set(values).where(eq(s.knowledgeEntries.id, id));
-  else await db.insert(s.knowledgeEntries).values(values);
-  done("/admin/assistant", "Base de connaissances mise à jour.");
-}
-
 /* ---------------------------------------------------------------- messagerie */
 export async function adminReplyAction(fd: FormData) {
   const admin = await requireAdmin();
@@ -361,6 +364,74 @@ export async function adminReplyAction(fd: FormData) {
   if (str(fd, "op") === "close") await db.update(s.conversations).set({ status: "fermee", unreadForAdmin: false }).where(eq(s.conversations.id, id));
   if (str(fd, "op") === "reopen") await db.update(s.conversations).set({ status: "ouverte" }).where(eq(s.conversations.id, id));
   done(`/admin/messages/${id}`, body ? "Réponse envoyée." : "Conversation mise à jour.");
+}
+
+/* ---------------------------------------------------------------- registre des visiteurs */
+export async function addVisitorAction(fd: FormData) {
+  await requireAdmin();
+  const fullName = str(fd, "fullName", 120);
+  if (fullName.length < 2) done("/admin/visiteurs", "Indiquez le nom du visiteur.", "error");
+  const day = str(fd, "visitedAt", 10);
+  const db = await getDb();
+  await db.insert(s.visitors).values({
+    fullName,
+    phone: str(fd, "phone", 40),
+    email: str(fd, "email", 160),
+    reason: str(fd, "reason", 40) || "information",
+    formationInterest: str(fd, "formationInterest", 160),
+    centreId: int(fd, "centreId") || null,
+    source: str(fd, "source", 40),
+    note: str(fd, "note", 1000),
+    origin: "accueil",
+    visitedAt: /^\d{4}-\d{2}-\d{2}$/.test(day) && day !== new Date().toISOString().slice(0, 10) ? new Date(`${day}T09:00:00+01:00`) : new Date(),
+  });
+  done(back(fd, "/admin/visiteurs"), "Visite enregistrée.");
+}
+
+export async function updateVisitorAction(fd: FormData) {
+  await requireAdmin();
+  const id = int(fd, "id");
+  const db = await getDb();
+  if (str(fd, "op") === "delete") {
+    await db.delete(s.visitors).where(eq(s.visitors.id, id));
+    done(back(fd, "/admin/visiteurs"), "Visite supprimée.");
+  }
+  await db.update(s.visitors).set({ followUp: str(fd, "followUp", 20) || "nouveau", note: str(fd, "note", 1000) }).where(eq(s.visitors.id, id));
+  done(back(fd, "/admin/visiteurs"), "Suivi mis à jour.");
+}
+
+/* ---------------------------------------------------------------- images du site */
+async function setSetting(key: string, value: string) {
+  const db = await getDb();
+  await db.insert(s.settings).values({ key, value }).onConflictDoUpdate({ target: s.settings.key, set: { value } });
+}
+
+export async function saveSiteImageAction(fd: FormData) {
+  await requireAdmin();
+  const key = str(fd, "key", 80);
+  const slot = SITE_IMAGES.find((x) => x.key === key);
+  if (!slot) done("/admin/images", "Emplacement inconnu.", "error");
+  if (str(fd, "op") === "reset") {
+    await setSetting(`img_${key}`, "");
+    await setSetting(`img_${key}_alt`, "");
+    done(`/admin/images#${key}`, "Photo d'origine remise en place.");
+  }
+  let url = "";
+  const file = fd.get("file");
+  if (file instanceof File && file.size > 0) {
+    if (!file.type.startsWith("image/")) done(`/admin/images#${key}`, "Choisissez une image (JPG, PNG, WebP…).", "error");
+    try {
+      url = await saveUpload(file);
+    } catch (e) {
+      done(`/admin/images#${key}`, (e as Error).message, "error");
+    }
+  } else {
+    const pick = str(fd, "pick", 1000);
+    if (pick && (pick.startsWith("/") || /^https:\/\//.test(pick))) url = pick;
+  }
+  if (url) await setSetting(`img_${key}`, url);
+  await setSetting(`img_${key}_alt`, str(fd, "alt", 300));
+  done(`/admin/images#${key}`, url ? "Image remplacée." : "Description enregistrée.");
 }
 
 /* ---------------------------------------------------------------- paramètres */

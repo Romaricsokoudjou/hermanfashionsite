@@ -4,8 +4,9 @@ import type { DB } from "@/db";
 import * as s from "@/db/schema";
 import { fcfa, STATUS_LABELS } from "./format";
 
-export function computeStatus(e: { cancelled: boolean; validated: boolean; amountPaid: number; totalDue: number }) {
+export function computeStatus(e: { cancelled: boolean; validated: boolean; amountPaid: number; totalDue: number; graduatedAt?: Date | null }) {
   if (e.cancelled) return "annulee";
+  if (e.graduatedAt) return "diplome";
   if (e.validated) return "validee";
   if (e.amountPaid <= 0) return "en_attente";
   if (e.amountPaid < e.totalDue) return "paiement_partiel";

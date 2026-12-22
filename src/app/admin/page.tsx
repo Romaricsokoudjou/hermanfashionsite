@@ -6,13 +6,17 @@ import { conversations, enrollments, payments, users } from "@/db/schema";
 import { AdminHeader, Kpi, Panel } from "@/components/admin-ui";
 import { StatusBadge } from "@/components/StatusBadge";
 import { dateFr, fcfa } from "@/lib/format";
+import { PERIODS, resolvePeriod } from "@/lib/period";
+import { computeRecap } from "@/lib/stats";
 
 export const metadata = { title: "Tableau de bord" };
 
-export default async function AdminDashboard() {
+export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
+  const period = resolvePeriod((await searchParams).p);
+  const recap = await computeRecap(period);
   const db = await getDb();
   const count = (q: Promise<{ c: number }[]>) => q.then((r) => r[0]?.c ?? 0);
-  const [nbUsers, nbEnroll, nbValid, nbPending, nbPayments, total, recent, recentPays, byFormation, unread] = await Promise.all([
+  const [nbUsers, nbEnroll, nbValid, nbPending, , total, recent, recentPays, byFormation, unread] = await Promise.all([
     count(db.select({ c: sql<number>`count(*)::int` }).from(users).where(eq(users.role, "apprenant"))),
     count(db.select({ c: sql<number>`count(*)::int` }).from(enrollments).where(sql`${enrollments.status} <> 'annulee'`)),
     count(db.select({ c: sql<number>`count(*)::int` }).from(enrollments).where(eq(enrollments.status, "validee"))),
@@ -36,13 +40,29 @@ export default async function AdminDashboard() {
       <AdminHeader title="Tableau de bord" text="Statistiques calculées en temps réel à partir de la base de données.">
         <Link href="/admin/inscriptions?statut=en_attente" className="btn btn-primary btn-sm">Inscriptions en attente ({nbPending})</Link>
       </AdminHeader>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Kpi label="Montant total encaissé" value={fcfa(total)} hint={`${nbPayments} paiement(s) confirmé(s)`} tone="brand" />
-        <Kpi label="Utilisateurs inscrits" value={String(nbUsers)} hint="Comptes apprenants" tone="dark" />
-        <Kpi label="Demandes d'inscription" value={String(nbEnroll)} hint="Hors annulations" />
-        <Kpi label="Apprenants validés" value={String(nbValid)} />
-        <Kpi label="Inscriptions en attente" value={String(nbPending)} hint="Aucun paiement enregistré" />
-        <Kpi label="Messages non lus" value={String(unread)} hint="Service client" />
+      <form method="get" className="mb-5 flex flex-wrap items-end gap-3">
+        <div>
+          <label className="field-label" htmlFor="p">Période</label>
+          <select id="p" name="p" defaultValue={period.key} className="field !min-h-[2.75rem] !py-2 text-sm">
+            {Object.entries(PERIODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        </div>
+        <button type="submit" className="btn btn-dark btn-sm">Afficher</button>
+        <Link href={`/admin/rapports?p=${period.key}`} className="btn btn-ghost btn-sm">Voir le rapport</Link>
+      </form>
+      <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-mute">{period.label}</p>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi label="Visiteurs entrés" value={String(recap.visiteurs.total)} hint="registre d'accueil" tone="brand" />
+        <Kpi label="Demandes d'inscription" value={String(recap.inscriptions.demandes)} hint={`${recap.comptes_crees} compte(s) créé(s)`} />
+        <Kpi label="Diplômés" value={String(recap.inscriptions.diplomes)} hint={`${recap.situation_actuelle.diplomes_au_total} au total`} />
+        <Kpi label="Encaissé" value={fcfa(recap.finances.encaisse_fcfa)} hint={`${recap.finances.nombre_paiements} paiement(s)`} tone="dark" />
+      </div>
+      <p className="mb-3 mt-8 text-xs font-semibold uppercase tracking-wider text-ink-mute">Aujourd&apos;hui</p>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi label="Apprenants en formation" value={String(recap.situation_actuelle.apprenants_en_formation)} hint={`${nbValid} inscription(s) validée(s)`} />
+        <Kpi label="En attente de paiement" value={String(nbPending)} hint="aucun paiement enregistré" />
+        <Kpi label="Reste à percevoir" value={fcfa(recap.situation_actuelle.reste_a_percevoir_fcfa)} hint={`${fcfa(total)} encaissés depuis le début`} />
+        <Kpi label="Messages non lus" value={String(unread)} hint={`${nbUsers} compte(s) apprenant · ${nbEnroll} dossier(s)`} />
       </div>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.5fr_1fr]">

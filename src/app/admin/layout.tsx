@@ -21,8 +21,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   ]);
   return (
     <div className="min-h-screen bg-ivory">
-      <AdminNav counts={{ pending: p.c, messages: m.c }} name={`${admin.firstName} ${admin.lastName}`} logo={settings.logo_url} />
-      <main className="px-4 py-8 md:px-8 lg:ml-72 lg:px-12 lg:py-10">{children}</main>
+      <div className="print:hidden">
+        <AdminNav counts={{ pending: p.c, messages: m.c }} name={`${admin.firstName} ${admin.lastName}`} logo={settings.logo_url} />
+      </div>
+      <main className="px-4 py-8 md:px-8 lg:ml-72 lg:px-12 lg:py-10 print:m-0 print:p-0">{children}</main>
       <Suspense><Toast /></Suspense>
     </div>
   );

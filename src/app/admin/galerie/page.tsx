@@ -2,7 +2,7 @@ import { asc, desc } from "drizzle-orm";
 import { getDb } from "@/db";
 import { media } from "@/db/schema";
 import { addVideoLinkAction, updateMediaAction, uploadMediaAction } from "@/app/actions/admin";
-import { AdminHeader, Input, Panel } from "@/components/admin-ui";
+import { AdminHeader, Area, Input, Panel } from "@/components/admin-ui";
 import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Photos & vidéos" };
@@ -17,13 +17,13 @@ export default async function AdminGalerie() {
   const cats = Array.from(new Set(images.map((i) => i.category)));
   return (
     <div>
-      <AdminHeader title="Photos & vidéos" text="Utilisez uniquement des médias fournis ou validés par l'établissement." />
+      <AdminHeader title="Photos & vidéos" text="La galerie du site : ajoutez, remplacez, décrivez ou supprimez vos photos. Les photos des bannières se changent dans « Images du site »." />
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Ajouter des photos ou vidéos (fichiers)">
           <form action={uploadMediaAction} className="space-y-4">
             <input type="file" name="files" multiple accept="image/*,video/mp4,video/webm,video/quicktime" required className="block w-full rounded-xl border border-dashed border-line p-4 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-800" />
             <div className="grid gap-4 sm:grid-cols-3">
-              <Input label="Légende" name="title" />
+              <Input label="Titre" name="title" />
               <div>
                 <label className="field-label">Catégorie (photos)</label>
                 <input name="category" list="cats" defaultValue="Travaux pratiques" className="field !min-h-[2.75rem] !py-2 text-sm" />
@@ -34,7 +34,8 @@ export default async function AdminGalerie() {
                 <select name="slot" className="field !min-h-[2.75rem] !py-2 text-sm">{SLOTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
               </div>
             </div>
-            <SubmitButton pendingText="Envoi en cours…">Téléverser</SubmitButton>
+            <Area label="Description (facultatif)" name="description" rows={2} />
+            <SubmitButton pendingText="Envoi en cours…">Ajouter</SubmitButton>
           </form>
         </Panel>
         <Panel title="Ajouter une vidéo par lien (YouTube, Facebook, TikTok)">
@@ -75,13 +76,17 @@ export default async function AdminGalerie() {
       <Panel title={`Photos (${images.length})`} className="mt-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {images.map((m) => (
-            <form key={m.id} action={updateMediaAction} className={`overflow-hidden rounded-xl border border-line ${m.published ? "" : "opacity-60"}`}>
+            <form key={m.id} action={updateMediaAction} encType="multipart/form-data" className={`overflow-hidden rounded-xl border border-line ${m.published ? "" : "opacity-60"}`}>
               <input type="hidden" name="id" value={m.id} />
               <input type="hidden" name="slot" value="" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={m.url} alt="" loading="lazy" className="h-40 w-full object-cover" />
               <div className="space-y-2 p-3">
-                <input name="title" defaultValue={m.title} placeholder="Légende" className="field !min-h-[2.2rem] !py-1 text-xs" />
+                <input name="title" defaultValue={m.title} placeholder="Titre" aria-label="Titre" className="field !min-h-[2.2rem] !py-1 text-xs" />
+                <textarea name="description" defaultValue={m.description} rows={2} placeholder="Description" aria-label="Description" className="field !min-h-0 !py-1.5 text-xs" />
+                <label className="block text-[0.7rem] font-semibold text-ink-mute">Remplacer la photo
+                  <input type="file" name="file" accept="image/*" className="mt-1 block w-full text-[0.7rem] file:mr-2 file:rounded-full file:border-0 file:bg-brand-50 file:px-2.5 file:py-1 file:text-[0.7rem] file:font-semibold file:text-brand-800" />
+                </label>
                 <div className="flex gap-2">
                   <input name="category" defaultValue={m.category} list="cats" className="field !min-h-[2.2rem] flex-1 !py-1 text-xs" />
                   <input name="sortOrder" type="number" defaultValue={m.sortOrder} className="field !min-h-[2.2rem] w-16 !py-1 text-xs" />

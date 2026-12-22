@@ -2,7 +2,7 @@
 
 Plateforme Full Stack du **CFP HERMAN FASHION** (formation aux métiers de la beauté et du bien-être, Douala) :
 vitrine institutionnelle, catalogue des formations, inscription en ligne, espace apprenant, validation des paiements
-en espèces par l'administration, messagerie service client et assistant intelligent **HERMAN AI**.
+en espèces par l'administration, messagerie service client, registre des visiteurs, suivi des diplômés et rapports chiffrés.
 
 ## Stack
 
@@ -12,7 +12,6 @@ en espèces par l'administration, messagerie service client et assistant intelli
 | Design | Tailwind CSS 4 · Cormorant Garamond + Manrope · palette orange / blanc / noir |
 | Base de données | PostgreSQL via Drizzle ORM (PGlite embarqué si `DATABASE_URL` est vide) |
 | Authentification | Sessions JWT signées (cookie httpOnly) · mots de passe bcrypt · rôles apprenant / admin |
-| IA | API Anthropic (Claude) alimentée par la base de connaissances du site |
 | Médias | Vercel Blob (si configuré) ou dossier `public/uploads` |
 
 ## Démarrage local
@@ -32,8 +31,9 @@ Administrateur par défaut : `admin@hermanfashion.cm` / `HermanFashion@2026` →
 1. Créez une base PostgreSQL gratuite sur **neon.tech** et copiez la chaîne de connexion.
 2. Poussez ce dossier sur GitHub, puis importez le dépôt sur **vercel.com**.
 3. Dans *Settings → Environment Variables*, renseignez : `DATABASE_URL`, `AUTH_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`,
-   `NEXT_PUBLIC_SITE_URL`, et éventuellement `ANTHROPIC_API_KEY`.
-4. Dans *Storage*, créez un **Blob store** et liez-le au projet (ajoute `BLOB_READ_WRITE_TOKEN`) pour les envois de photos.
+   `NEXT_PUBLIC_SITE_URL`.
+4. Dans *Storage*, créez un **Blob store** et liez-le au projet (ajoute `BLOB_READ_WRITE_TOKEN`) : **obligatoire** pour que
+   l'administration puisse envoyer des photos (sur Vercel, le disque du serveur n'est pas conservé).
 5. Déployez. Les tables sont créées et remplies au premier démarrage.
 6. Branchez votre nom de domaine dans *Settings → Domains*.
 
@@ -55,6 +55,25 @@ Sans `DATABASE_URL`, les données sont stockées dans `.data/pglite` (à sauvega
 4. **Photos & vidéos** : ajouter les vidéos de présentation, d'immersion et de témoignages (fichier ou lien YouTube/Facebook/TikTok).
 5. **Témoignages** : uniquement des témoignages authentiques ; la section apparaît dès le premier témoignage publié.
 
+## Gérer le site sans développeur
+
+- **Images du site** (`/admin/images`) : chaque photo des bannières et des pages (accueil, établissement, formations,
+  connexion, inscription, accueil des visiteurs, image de partage) se remplace depuis le téléphone ou la galerie, avec sa
+  description. Les textes de la bannière d'accueil (titre, sous-titre, boutons, étiquette) se modifient au même endroit.
+- **Photos & vidéos** (`/admin/galerie`) : ajout en lot, titre, description, catégorie, ordre, remplacement, suppression.
+- **Bouton WhatsApp** : flottant, aux couleurs de l'emblème ; numéro dans *Contenus & coordonnées* (valeur de départ
+  +237 674 407 046).
+
+## Registre des visiteurs, diplômés et rapports
+
+- **Registre des visiteurs** (`/admin/visiteurs`) : page publique `/visite` ouverte par le QR code de l'affiche
+  (`/admin/visiteurs/affiche`, une affiche par centre possible), saisie manuelle à l'accueil, suivi (nouveau, rappelé,
+  inscrit, sans suite), export Excel. Un même numéro enregistré deux fois en moins de 30 minutes n'est compté qu'une fois.
+- **Diplômés** : dans un dossier validé, *Marquer diplômé* (date et promotion) ; l'apprenant reçoit une notification.
+- **Rapports** (`/admin/rapports`) : récapitulatif par période ou par mois (visiteurs, demandes, validations, diplômés,
+  encaissements, reste à percevoir, formations), rapport rédigé automatiquement, bouton *Copier pour une IA* (texte prêt
+  à coller dans ChatGPT, Claude ou Gemini) et fichier de données JSON.
+
 ## Parcours d'inscription et de paiement (V1)
 
 Candidat : crée son compte → choisit formation + durée → consulte le récapitulatif → soumet sa demande (référence `HF-AAAA-XXXX`)
@@ -70,10 +89,9 @@ src/
   app/(site)/        pages publiques + espace apprenant (/espace)
   app/admin/         tableau de bord administrateur
   app/actions/       Server Actions (auth, apprenant, admin) — toutes les autorisations sont vérifiées côté serveur
-  app/api/assistant  API de HERMAN AI (connexion obligatoire, limite horaire)
   db/                schéma Drizzle, connexion, données initiales
   lib/               auth, accès aux données, logique d'inscription, IA, stockage
-  components/        interface (header, cartes, formulaires, HERMAN AI…)
+  components/        interface (header, cartes, formulaires, bouton WhatsApp…)
 drizzle/             migrations SQL
 ```
 

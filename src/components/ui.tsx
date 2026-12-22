@@ -13,7 +13,7 @@ export function SectionHeading({ eyebrow, title, text, align = "left", className
   );
 }
 
-export function PageHero({ eyebrow, title, text, image, children }: { eyebrow: string; title: React.ReactNode; text?: React.ReactNode; image?: string; children?: React.ReactNode }) {
+export function PageHero({ eyebrow, title, text, image, imageAlt, children }: { eyebrow: string; title: React.ReactNode; text?: React.ReactNode; image?: string; imageAlt?: string; children?: React.ReactNode }) {
   return (
     <section className="relative overflow-hidden bg-ivory">
       <div className="pointer-events-none absolute -right-40 -top-40 h-[30rem] w-[30rem] rounded-full bg-brand-200/50 blur-3xl" />
@@ -26,7 +26,7 @@ export function PageHero({ eyebrow, title, text, image, children }: { eyebrow: s
         </div>
         {image && (
           <div className="fade-up relative hidden aspect-[5/4] overflow-hidden rounded-[2rem] shadow-lift lg:block" style={{ animationDelay: ".15s" }}>
-            <Media src={image} alt="" sizes="(min-width:1024px) 45vw, 100vw" priority />
+            <Media src={image} alt={imageAlt || ""} sizes="(min-width:1024px) 45vw, 100vw" priority />
             <div className="absolute inset-0 bg-gradient-to-t from-night/25 to-transparent" />
           </div>
         )}

@@ -71,18 +71,12 @@ const FAQS = [
   ["Paiement", "Comment se fait le paiement ?", "Pour le moment, tous les paiements se font en espèces, directement auprès de la direction de Herman FASHION, dans l'un de nos centres. Une fois le paiement enregistré par l'administration, il apparaît automatiquement dans votre espace personnel."],
   ["Paiement", "Puis-je payer par Mobile Money ?", "Le paiement par Orange Money, MTN Mobile Money et carte bancaire sera proposé prochainement. Pour l'instant, le règlement se fait en espèces auprès de la direction."],
   ["Inscription", "Comment m'inscrire ?", "1. Créez votre compte gratuitement sur le site. 2. Choisissez votre formation et sa durée. 3. Consultez le récapitulatif et soumettez votre demande. 4. Rendez-vous dans l'un de nos centres pour régler en espèces auprès de la direction. 5. L'administration confirme votre paiement et votre inscription est mise à jour dans votre espace."],
-  ["Inscription", "Dois-je créer un compte pour consulter les formations ?", "Non. Toutes les informations (formations, tarifs, centres, questions fréquentes) sont consultables librement. Un compte est nécessaire uniquement pour s'inscrire, suivre ses paiements, écrire au service client et discuter avec HERMAN AI."],
+  ["Inscription", "Dois-je créer un compte pour consulter les formations ?", "Non. Toutes les informations (formations, tarifs, centres, questions fréquentes) sont consultables librement. Un compte est nécessaire uniquement pour s'inscrire, suivre ses paiements et écrire au service client."],
   ["Inscription", "Que signifient les statuts de mon inscription ?", "« Inscription en attente » : votre demande est reçue, aucun paiement n'est encore enregistré. « Paiement partiel » : une partie du montant a été réglée. « Paiement confirmé » : la totalité est réglée. « Inscription validée » : la direction a validé votre inscription."],
   ["Diplômes", "Quel diplôme est indiqué pour chaque durée ?", "Formation de 3 mois : AQP. Formation de 6 mois : CQP. Formation de 1 an : DQP."],
   ["Centres", "Où se trouvent vos centres ?", "Centre Ange Raphaël : Ange Raphaël, en face de Santa Lucia, Douala. Centre Deido : Carrefour École publique de Deido, en face de la station MRS, Douala."],
   ["Formations", "Toutes les spécialités sont-elles disponibles sur 3 mois, 6 mois et 1 an ?", "Les durées disponibles pour chaque spécialité sont confirmées par la direction et indiquées sur la fiche de la formation. En cas de doute, la direction vous renseigne lors de votre demande d'inscription."],
 ] as const;
-
-const KNOWLEDGE = [
-  ["Procédure de paiement (V1)", "Les paiements se font uniquement en espèces, auprès de la direction de Herman FASHION, dans l'un des centres. Le candidat se présente avec la référence de son inscription (format HF-AAAA-XXXX). L'administration enregistre le montant reçu, et le statut de l'inscription est actualisé automatiquement dans l'espace personnel. Aucun paiement n'est considéré comme confirmé sans validation de l'administration."],
-  ["Programme de parrainage", "Un programme de parrainage est prévu et sera bientôt disponible. Il n'est pas encore actif : aucune commission n'est versée pour le moment."],
-  ["Création de compte", "La création de compte est gratuite. Informations demandées : nom, prénom, téléphone, e-mail, pays, ville et mot de passe. Le compte permet de s'inscrire à une formation, suivre son dossier et ses paiements, recevoir des notifications, écrire au service client et utiliser HERMAN AI."],
-];
 
 const SETTINGS: Record<string, string> = {
   site_name: "HERMAN FASHION",
@@ -90,7 +84,7 @@ const SETTINGS: Record<string, string> = {
   logo_url: "",
   slogan: "Transformez votre passion en talent, votre talent en réussite.",
   phone: "",
-  whatsapp: "",
+  whatsapp: "+237 674 407 046",
   email: "",
   hours: "",
   tiktok: "https://www.tiktok.com/@herman.fashion97",
@@ -133,7 +127,6 @@ export async function ensureSeed(db: DB) {
     await db.insert(s.formations).values(FORMATIONS);
     await db.insert(s.centres).values(CENTRES);
     await db.insert(s.faqs).values(FAQS.map(([category, question, answer], i) => ({ category, question, answer, sortOrder: i })));
-    await db.insert(s.knowledgeEntries).values(KNOWLEDGE.map(([title, content], i) => ({ title, content, sortOrder: i })));
     await db.insert(s.media).values(
       GALLERY.map(([n, category, title], i) => ({ type: "image", url: `/images/photos/hf-${n}.webp`, category, title, sortOrder: i })),
     );

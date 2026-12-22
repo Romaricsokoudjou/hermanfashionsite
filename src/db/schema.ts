@@ -96,7 +96,7 @@ export const enrollments = pgTable(
     paymentMode: text("payment_mode").notNull().default("tranches"), // unique | tranches
     durationConfirmed: boolean("duration_confirmed").notNull().default(true),
     amountPaid: integer("amount_paid").notNull().default(0),
-    // en_attente | paiement_partiel | paiement_confirme | validee | annulee
+    // en_attente | paiement_partiel | paiement_confirme | validee | diplome | annulee
     status: text("status").notNull().default("en_attente"),
     validated: boolean("validated").notNull().default(false),
     cancelled: boolean("cancelled").notNull().default(false),
@@ -105,6 +105,9 @@ export const enrollments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     validatedAt: timestamp("validated_at", { withTimezone: true }),
+    // Fin de parcours : date d'obtention du diplôme et promotion (ex. « Promotion 2027 »)
+    graduatedAt: timestamp("graduated_at", { withTimezone: true }),
+    promotion: text("promotion").notNull().default(""),
   },
   (t) => [index("enrollments_user_idx").on(t.userId), index("enrollments_status_idx").on(t.status)],
 );
@@ -167,6 +170,7 @@ export const aiMessages = pgTable("ai_messages", {
 /* ------------------------------------------------------------------ */
 /* Contenus administrables                                             */
 /* ------------------------------------------------------------------ */
+// Ancienne base de connaissances de l'assistant (retiré) : table conservée pour ne perdre aucune donnée.
 export const knowledgeEntries = pgTable("knowledge_entries", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
@@ -205,6 +209,7 @@ export const media = pgTable("media", {
   type: text("type").notNull().default("image"), // image | video
   url: text("url").notNull(),
   title: text("title").notNull().default(""),
+  description: text("description").notNull().default(""),
   category: text("category").notNull().default("Formations"),
   // pour les vidéos : presentation | immersion | temoignages
   slot: text("slot").notNull().default(""),
@@ -240,6 +245,33 @@ export const settings = pgTable("settings", {
   value: text("value").notNull().default(""),
 });
 
+/* ------------------------------------------------------------------ */
+/* Registre des visiteurs (accueil de l'établissement)                 */
+/* ------------------------------------------------------------------ */
+export const visitors = pgTable(
+  "visitors",
+  {
+    id: serial("id").primaryKey(),
+    fullName: text("full_name").notNull(),
+    phone: text("phone").notNull().default(""),
+    email: text("email").notNull().default(""),
+    // information | inscription | paiement | rendez_vous | prestation | autre
+    reason: text("reason").notNull().default("information"),
+    formationInterest: text("formation_interest").notNull().default(""),
+    centreId: integer("centre_id"),
+    // bouche_a_oreille | facebook | tiktok | whatsapp | passage | site | autre
+    source: text("source").notNull().default(""),
+    note: text("note").notNull().default(""),
+    // qr (formulaire public scanné à l'accueil) | accueil (saisi par l'administration)
+    origin: text("origin").notNull().default("qr"),
+    // nouveau | rappele | inscrit | sans_suite
+    followUp: text("follow_up").notNull().default("nouveau"),
+    visitedAt: timestamp("visited_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("visitors_visited_idx").on(t.visitedAt)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Plan = typeof plans.$inferSelect;
 export type Formation = typeof formations.$inferSelect;
@@ -250,3 +282,4 @@ export type Faq = typeof faqs.$inferSelect;
 export type Media = typeof media.$inferSelect;
 export type Testimonial = typeof testimonials.$inferSelect;
 export type News = typeof news.$inferSelect;
+export type Visitor = typeof visitors.$inferSelect;

@@ -6,6 +6,7 @@ import { Media } from "@/components/Media";
 import { FullLogo } from "@/components/Logo";
 import { PageHero, SectionHeading } from "@/components/ui";
 import { lines, pairs } from "@/lib/format";
+import { siteImage } from "@/lib/site-images";
 
 export const metadata: Metadata = {
   title: "L'établissement",
@@ -20,7 +21,7 @@ export default async function EtablissementPage() {
 
   return (
     <>
-      <PageHero eyebrow="L'établissement" title={<>Une école de <em className="text-brand-600">talents</em>, au cœur de Douala</>} text={s.about_intro} image="/images/photos/hf-6254.webp" />
+      <PageHero eyebrow="L'établissement" title={<>Une école de <em className="text-brand-600">talents</em>, au cœur de Douala</>} text={s.about_intro} image={siteImage(s, "etablissement_hero").src} imageAlt={siteImage(s, "etablissement_hero").alt} />
 
       {s.about_history && (
         <section className="py-16 md:py-24">

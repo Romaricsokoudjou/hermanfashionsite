@@ -147,6 +147,37 @@ export default async function AdminInscription({ params }: { params: Promise<{ i
                   );
                 })}
             </div>
+            {e.validated && !e.cancelled && (
+              <div className="mt-5 rounded-xl border border-violet-200 bg-violet-50/60 p-4">
+                {e.graduatedAt ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-violet-900">
+                      <span className="font-semibold">Diplômé(e) le {dateFr(e.graduatedAt)}</span>
+                      {e.promotion && ` · ${e.promotion}`}
+                    </p>
+                    <form action={setEnrollmentStateAction}>
+                      <input type="hidden" name="enrollmentId" value={e.id} />
+                      <input type="hidden" name="op" value="ungraduate" />
+                      <SubmitButton className="btn-ghost btn-sm" confirm="Retirer le statut diplômé ?">Retirer</SubmitButton>
+                    </form>
+                  </div>
+                ) : (
+                  <form action={setEnrollmentStateAction} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                    <input type="hidden" name="enrollmentId" value={e.id} />
+                    <input type="hidden" name="op" value="graduate" />
+                    <div>
+                      <label className="field-label" htmlFor="graduatedAt">Date du diplôme</label>
+                      <input id="graduatedAt" type="date" name="graduatedAt" defaultValue={today} className="field !min-h-[2.6rem] !py-1.5 text-sm" />
+                    </div>
+                    <div>
+                      <label className="field-label" htmlFor="promotion">Promotion</label>
+                      <input id="promotion" name="promotion" defaultValue={`Promotion ${today.slice(0, 4)}`} className="field !min-h-[2.6rem] !py-1.5 text-sm" />
+                    </div>
+                    <SubmitButton className="btn-dark btn-sm" confirm="Marquer cet apprenant diplômé ? Il recevra une notification de félicitations.">Marquer diplômé</SubmitButton>
+                  </form>
+                )}
+              </div>
+            )}
             <p className="mt-3 text-xs text-ink-mute">Les statuts « en attente », « paiement partiel » et « paiement confirmé » sont calculés automatiquement à partir des paiements enregistrés.</p>
           </Panel>
 

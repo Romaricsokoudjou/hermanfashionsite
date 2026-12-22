@@ -17,7 +17,7 @@ export default async function FaqPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <PageHero eyebrow="Questions fréquentes" title={<>Toutes vos <em className="text-brand-600">réponses</em></>} text="Vous ne trouvez pas votre réponse ? Interrogez HERMAN AI ou écrivez à la direction." />
+      <PageHero eyebrow="Questions fréquentes" title={<>Toutes vos <em className="text-brand-600">réponses</em></>} text="Vous ne trouvez pas votre réponse ? Écrivez à la direction." />
       <section className="py-14 md:py-20">
         <div className="container-x grid gap-12 lg:grid-cols-[220px_1fr]">
           <nav className="hidden lg:block">
