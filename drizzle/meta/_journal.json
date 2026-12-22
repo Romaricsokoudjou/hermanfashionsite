@@ -15,6 +15,13 @@
       "when": 1797977659805,
       "tag": "0001_administration_complete",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797978670602,
+      "tag": "0002_secret_auto",
+      "breakpoints": true
     }
   ]
 }

@@ -30,8 +30,8 @@ Administrateur par défaut : `admin@hermanfashion.cm` / `HermanFashion@2026` →
 
 1. Créez une base PostgreSQL gratuite sur **neon.tech** et copiez la chaîne de connexion.
 2. Poussez ce dossier sur GitHub, puis importez le dépôt sur **vercel.com**.
-3. Dans *Settings → Environment Variables*, renseignez : `DATABASE_URL`, `AUTH_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`,
-   `NEXT_PUBLIC_SITE_URL`.
+3. Dans *Settings → Environment Variables*, renseignez : `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`,
+   `NEXT_PUBLIC_SITE_URL`. `AUTH_SECRET` est facultatif : sans elle, le site crée sa propre clé au premier démarrage.
 4. Dans *Storage*, créez un **Blob store** et liez-le au projet (ajoute `BLOB_READ_WRITE_TOKEN`) : **obligatoire** pour que
    l'administration puisse envoyer des photos (sur Vercel, le disque du serveur n'est pas conservé).
 5. Déployez. Les tables sont créées et remplies au premier démarrage.

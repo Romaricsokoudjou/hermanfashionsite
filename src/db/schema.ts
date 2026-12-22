@@ -272,6 +272,15 @@ export const visitors = pgTable(
   (t) => [index("visitors_visited_idx").on(t.visitedAt)],
 );
 
+/* ------------------------------------------------------------------ */
+/* Secrets techniques générés automatiquement (jamais affichés)        */
+/* ------------------------------------------------------------------ */
+export const appSecrets = pgTable("app_secrets", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type User = typeof users.$inferSelect;
 export type Plan = typeof plans.$inferSelect;
 export type Formation = typeof formations.$inferSelect;

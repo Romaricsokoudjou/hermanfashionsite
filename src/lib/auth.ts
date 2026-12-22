@@ -4,17 +4,32 @@ import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { users, type User } from "@/db/schema";
+import { appSecrets, users, type User } from "@/db/schema";
 
 export const SESSION_COOKIE = "hf_session";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 jours
 
-function secret() {
-  const s = process.env.AUTH_SECRET;
-  if (!s && process.env.NODE_ENV === "production" && !process.env.ALLOW_DEV_SECRET) {
-    throw new Error("AUTH_SECRET doit être défini en production.");
-  }
-  return new TextEncoder().encode(s || "herman-fashion-dev-secret-change-me-please-32c");
+/**
+ * Clé de signature des sessions.
+ * - AUTH_SECRET si elle est définie dans l'hébergeur ;
+ * - sinon une clé aléatoire générée une seule fois au premier démarrage et conservée dans la base
+ *   (table app_secrets, jamais affichée), pour qu'aucune clé n'ait à être saisie à la main.
+ */
+const gs = globalThis as unknown as { __hfAuthKey?: Promise<Uint8Array> };
+function secret(): Promise<Uint8Array> {
+  const env = process.env.AUTH_SECRET;
+  if (env && env.length >= 32) return Promise.resolve(new TextEncoder().encode(env));
+  gs.__hfAuthKey ??= (async () => {
+    const db = await getDb();
+    const crypto = await import("node:crypto");
+    await db.insert(appSecrets).values({ key: "auth_secret", value: crypto.randomBytes(48).toString("base64url") }).onConflictDoNothing();
+    const [row] = await db.select().from(appSecrets).where(eq(appSecrets.key, "auth_secret")).limit(1);
+    return new TextEncoder().encode(row.value);
+  })().catch((err) => {
+    gs.__hfAuthKey = undefined;
+    throw err;
+  });
+  return gs.__hfAuthKey;
 }
 
 export type Session = { uid: number; role: string };
@@ -25,7 +40,7 @@ export async function createSession(user: Pick<User, "id" | "role">) {
     .setSubject(String(user.id))
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE}s`)
-    .sign(secret());
+    .sign(await secret());
   const jar = await cookies();
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -46,7 +61,7 @@ export async function getSession(): Promise<Session | null> {
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secret());
+    const { payload } = await jwtVerify(token, await secret());
     return { uid: Number(payload.sub), role: String(payload.role || "apprenant") };
   } catch {
     return null;
