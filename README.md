@@ -26,6 +26,8 @@ Au premier lancement, la base est créée et initialisée automatiquement (tarif
 Administrateur initial : `admin@hermanfashion.cm` (ou `ADMIN_EMAIL`). Son mot de passe est `ADMIN_PASSWORD` s'il est défini
 *avant* le premier démarrage ; sinon un mot de passe aléatoire est généré et affiché une seule fois dans les journaux du serveur.
 Il se change ensuite dans l'administration → « Changer mon mot de passe ».
+Mot de passe oublié : dans Vercel, ajoutez `ADMIN_RESET_EMAIL` (e-mail d'un administrateur) et `ADMIN_RESET_PASSWORD`
+(nouveau mot de passe, 8 caractères minimum), puis redéployez. Le changement est appliqué une seule fois ; supprimez ensuite ces deux variables.
 
 ## Mise en ligne recommandée : Vercel + Neon (≈ 15 minutes)
 

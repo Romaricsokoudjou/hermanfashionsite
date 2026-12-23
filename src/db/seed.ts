@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { DB } from "./index";
 import * as s from "./schema";
 
@@ -134,6 +134,29 @@ export async function ensureSeed(db: DB) {
   // Paramètres : on n'ajoute que les clés manquantes (n'écrase jamais une valeur saisie)
   for (const [key, value] of Object.entries(SETTINGS)) {
     await db.insert(s.settings).values({ key, value }).onConflictDoNothing();
+  }
+  // Réinitialisation du mot de passe d'un administrateur depuis l'hébergeur, sans que personne d'autre ne le voie :
+  // ADMIN_RESET_EMAIL + ADMIN_RESET_PASSWORD saisis par le propriétaire dans les variables de Vercel.
+  // Appliquée une seule fois par valeur (empreinte gardée dans app_secrets), puis les variables peuvent être supprimées.
+  const resetEmail = (process.env.ADMIN_RESET_EMAIL || "").trim().toLowerCase();
+  const resetPassword = process.env.ADMIN_RESET_PASSWORD || "";
+  if (resetEmail && resetPassword.length >= 8) {
+    const crypto = await import("node:crypto");
+    const marker = crypto.createHash("sha256").update(`${resetEmail}\n${resetPassword}`).digest("hex");
+    const [done] = await db.select().from(s.appSecrets).where(eq(s.appSecrets.key, "admin_reset_marker")).limit(1);
+    if (done?.value !== marker) {
+      const updated = await db
+        .update(s.users)
+        .set({ passwordHash: await bcrypt.hash(resetPassword, 10) })
+        .where(and(eq(s.users.email, resetEmail), eq(s.users.role, "admin")))
+        .returning({ id: s.users.id });
+      if (updated.length) {
+        await db.insert(s.appSecrets).values({ key: "admin_reset_marker", value: marker }).onConflictDoUpdate({ target: s.appSecrets.key, set: { value: marker } });
+        console.warn(`[herman-fashion] Mot de passe de l'administrateur ${resetEmail} réinitialisé. Vous pouvez supprimer ADMIN_RESET_EMAIL et ADMIN_RESET_PASSWORD.`);
+      } else {
+        console.warn(`[herman-fashion] ADMIN_RESET_EMAIL ne correspond à aucun administrateur : rien n'a été changé.`);
+      }
+    }
   }
   // Compte administrateur initial
   const admins = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.role, "admin")).limit(1);
