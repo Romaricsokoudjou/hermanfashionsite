@@ -40,6 +40,11 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
       <AdminHeader title="Tableau de bord" text="Statistiques calculées en temps réel à partir de la base de données.">
         <Link href="/admin/inscriptions?statut=en_attente" className="btn btn-primary btn-sm">Inscriptions en attente ({nbPending})</Link>
       </AdminHeader>
+      {process.env.BLOB_READ_WRITE_TOKEN ? (
+        <p className="mb-5 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Stockage des photos actif : les images et les captures de paiement sont bien conservées.</p>
+      ) : (
+        <p className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"><strong>Stockage des photos non activé.</strong> Les images envoyées et les captures de paiement ne sont pas conservées. Dans Vercel : Storage → Create → Blob → Connect, puis redéployez.</p>
+      )}
       <form method="get" className="mb-5 flex flex-wrap items-end gap-3">
         <div>
           <label className="field-label" htmlFor="p">Période</label>
