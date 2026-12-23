@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from "lucide-react";
-import { loginAction, registerAction, updateProfileAction, changePasswordAction, type FormState } from "@/app/actions/auth";
+import { loginAction, registerAction, updateProfileAction, changePasswordAction, changeEmailAction, type FormState } from "@/app/actions/auth";
 import { startConversationAction } from "@/app/actions/learner";
 import { SubmitButton } from "./SubmitButton";
 
@@ -18,13 +18,14 @@ export function FormMessage({ state }: { state: FormState }) {
   );
 }
 
-function Password({ name, label, autoComplete }: { name: string; label: string; autoComplete: string }) {
+function Password({ name, label, autoComplete, id }: { name: string; label: string; autoComplete: string; id?: string }) {
+  const fid = id ?? name;
   const [show, setShow] = useState(false);
   return (
     <div>
-      <label className="field-label" htmlFor={name}>{label}</label>
+      <label className="field-label" htmlFor={fid}>{label}</label>
       <div className="relative">
-        <input id={name} name={name} type={show ? "text" : "password"} required minLength={name === "current" ? 1 : 8} autoComplete={autoComplete} className="field pr-12" />
+        <input id={fid} name={name} type={show ? "text" : "password"} required minLength={name === "current" ? 1 : 8} autoComplete={autoComplete} className="field pr-12" />
         <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-ink-mute hover:text-ink" aria-label={show ? "Masquer" : "Afficher"}>
           {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
@@ -144,6 +145,22 @@ export function PasswordForm() {
         <Password name="confirm" label="Confirmation" autoComplete="new-password" />
       </div>
       <SubmitButton className="btn-ghost" pendingText="Modification…">Modifier le mot de passe</SubmitButton>
+    </form>
+  );
+}
+
+export function EmailForm({ email }: { email: string }) {
+  const [state, action] = useActionState(changeEmailAction, undefined);
+  return (
+    <form action={action} className="space-y-5">
+      <FormMessage state={state} />
+      <p className="text-sm text-ink-soft">Adresse actuelle : <strong>{email}</strong></p>
+      <div>
+        <label className="field-label" htmlFor="new-email">Nouvelle adresse e-mail</label>
+        <input id="new-email" name="email" type="email" required autoComplete="email" inputMode="email" defaultValue={state?.fields?.email ?? ""} className="field" />
+      </div>
+      <Password name="current" id="email-current" label="Mot de passe actuel (pour confirmer)" autoComplete="current-password" />
+      <SubmitButton className="btn-primary" pendingText="Modification…">Changer mon adresse e-mail</SubmitButton>
     </form>
   );
 }

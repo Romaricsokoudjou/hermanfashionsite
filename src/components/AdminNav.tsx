@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import clsx from "clsx";
-import { BookOpen, Building2, ChartColumn, ClipboardList, DoorOpen, Images, FileText, HelpCircle, Image as ImageIcon, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquare, Newspaper, Quote, Tags, Users, X, ExternalLink } from "lucide-react";
+import { BookOpen, UserCog, Building2, ChartColumn, ClipboardList, DoorOpen, Images, FileText, HelpCircle, Image as ImageIcon, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquare, Newspaper, Quote, Tags, Users, X, ExternalLink } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "./Logo";
 
@@ -16,6 +16,9 @@ const GROUPS = [
     { href: "/admin/utilisateurs", label: "Utilisateurs", icon: Users },
     { href: "/admin/messages", label: "Service client", icon: MessageSquare, badge: "messages" },
     { href: "/admin/rapports", label: "Rapports", icon: ChartColumn },
+  ] },
+  { title: "Mon compte", items: [
+    { href: "/admin/compte", label: "Mon e-mail et mot de passe", icon: UserCog },
   ] },
   { title: "Catalogue", items: [
     { href: "/admin/formations", label: "Formations", icon: BookOpen },
@@ -39,6 +42,7 @@ export function AdminNav({ counts, name, logo }: { counts: { pending: number; me
     <>
       <div className="sticky top-0 z-40 flex items-center justify-between border-b border-white/10 bg-night px-4 py-3 lg:hidden">
         <Logo light src={logo} />
+        <Link href="/admin/compte" onClick={() => setOpen(false)} className="ml-auto mr-2 flex h-10 items-center gap-1.5 rounded-full bg-white/10 px-3 text-xs font-semibold text-white" aria-label="Mon compte"><UserCog className="h-4 w-4" /> Mon compte</Link>
         <button onClick={() => setOpen((v) => !v)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white" aria-label="Menu">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
       </div>
       <aside className={clsx("fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-night text-white transition-transform duration-300 lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
@@ -67,7 +71,7 @@ export function AdminNav({ counts, name, logo }: { counts: { pending: number; me
         </nav>
         <div className="space-y-1 border-t border-white/10 p-4">
           <Link href="/" target="_blank" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"><ExternalLink className="h-4 w-4" /> Voir le site</Link>
-          <Link href="/espace/profil" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"><KeyRound className="h-4 w-4" /> Changer mon mot de passe</Link>
+          <Link href="/admin/compte" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"><KeyRound className="h-4 w-4" /> Changer mon mot de passe</Link>
           <form action={logoutAction}>
             <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"><LogOut className="h-4 w-4" /> Se déconnecter</button>
           </form>

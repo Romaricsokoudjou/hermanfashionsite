@@ -105,3 +105,17 @@ export async function changePasswordAction(_: FormState, formData: FormData): Pr
   await db.update(users).set({ passwordHash: await bcrypt.hash(next, 10) }).where(eq(users.id, user.id));
   return { ok: "Mot de passe modifié." };
 }
+
+export async function changeEmailAction(_: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const current = String(formData.get("current") || "");
+  if (!z.string().email().safeParse(email).success) return { error: "Adresse e-mail invalide.", fields: { email } };
+  if (email === user.email) return { error: "C'est déjà votre adresse e-mail.", fields: { email } };
+  if (!(await bcrypt.compare(current, user.passwordHash))) return { error: "Mot de passe actuel incorrect.", fields: { email } };
+  const db = await getDb();
+  const taken = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+  if (taken.length) return { error: "Cette adresse e-mail est déjà utilisée par un autre compte.", fields: { email } };
+  await db.update(users).set({ email }).where(eq(users.id, user.id));
+  return { ok: `Adresse e-mail modifiée. Connectez-vous désormais avec ${email}.` };
+}
