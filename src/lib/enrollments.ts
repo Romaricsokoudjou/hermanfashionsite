@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import type { DB } from "@/db";
 import * as s from "@/db/schema";
 import { fcfa, STATUS_LABELS } from "./format";
+import { pushUsers } from "./push";
 
 export function computeStatus(e: { cancelled: boolean; validated: boolean; amountPaid: number; totalDue: number; graduatedAt?: Date | null }) {
   if (e.cancelled) return "annulee";
@@ -32,6 +33,7 @@ export async function recomputeEnrollment(db: DB, enrollmentId: number) {
 
 export async function notify(db: DB, userId: number, title: string, body = "", link = "") {
   await db.insert(s.notifications).values({ userId, title, body, link });
+  await pushUsers([userId], { title, body, url: link || "/espace/notifications", tag: `notif-${userId}` }).catch(() => {});
 }
 
 export async function nextReference(db: DB) {

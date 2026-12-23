@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { ArrowLeft, Mail, MapPin, Phone, Trash2 } from "lucide-react";
 import { getDb } from "@/db";
-import { centres, enrollments, payments, users } from "@/db/schema";
-import { deletePaymentAction, recordPaymentAction, saveEnrollmentNoteAction, setEnrollmentStateAction } from "@/app/actions/admin";
+import { centres, enrollments, paymentProofs, payments, users } from "@/db/schema";
+import { deletePaymentAction, recordPaymentAction, reviewPaymentProofAction, saveEnrollmentNoteAction, setEnrollmentStateAction } from "@/app/actions/admin";
 import { AdminHeader, Area, Panel, Toggle } from "@/components/admin-ui";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -20,7 +20,7 @@ export default async function AdminInscription({ params }: { params: Promise<{ i
   const [row] = await db.select({ e: enrollments, u: users }).from(enrollments).innerJoin(users, eq(enrollments.userId, users.id)).where(eq(enrollments.id, id)).limit(1);
   if (!row) notFound();
   const { e, u } = row;
-  const [pays, allCentres] = await Promise.all([db.select().from(payments).where(eq(payments.enrollmentId, id)).orderBy(desc(payments.receivedAt)), db.select().from(centres)]);
+  const [pays, allCentres, proofs] = await Promise.all([db.select().from(payments).where(eq(payments.enrollmentId, id)).orderBy(desc(payments.receivedAt)), db.select().from(centres), db.select().from(paymentProofs).where(eq(paymentProofs.enrollmentId, id)).orderBy(desc(paymentProofs.createdAt))]);
   const remaining = Math.max(0, e.totalDue - e.amountPaid);
   const sched = schedule(e);
   const nextDue = sched.find((s) => s.cumul > e.amountPaid);
@@ -52,8 +52,50 @@ export default async function AdminInscription({ params }: { params: Promise<{ i
             </ul>
           </Panel>
 
+          {proofs.length > 0 && (
+            <Panel title={`Captures de paiement (${proofs.filter((p) => p.status === "en_attente").length} à vérifier)`}>
+              <div id="captures" />
+              <ul className="space-y-4">
+                {proofs.map((p) => (
+                  <li key={p.id} className={`flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row ${p.status === "en_attente" ? "border-amber-300 bg-amber-50/50" : "border-line"}`}>
+                    <a href={p.imageUrl} target="_blank" rel="noopener noreferrer" className="block shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.imageUrl} alt={`Capture envoyée le ${dateFr(p.createdAt)}`} className="h-40 w-32 rounded-xl border border-line object-cover" />
+                      <span className="mt-1 block text-center text-xs text-brand-700 underline">Agrandir</span>
+                    </a>
+                    <div className="flex-1 space-y-2 text-sm">
+                      <p className="font-semibold">{fcfa(p.amount)} · {PAYMENT_METHODS[p.method] || (p.method === "virement" ? "Virement" : "Autre")}</p>
+                      <p className="text-xs text-ink-soft">Envoyée le {dateFr(p.createdAt, true)}{p.reference ? ` · Transaction : ${p.reference}` : ""}</p>
+                      {p.status === "en_attente" ? (
+                        <div className="flex flex-wrap gap-3 pt-1">
+                          <form action={reviewPaymentProofAction} className="flex flex-wrap items-end gap-2">
+                            <input type="hidden" name="proofId" value={p.id} />
+                            <input type="hidden" name="op" value="accept" />
+                            <div>
+                              <label className="field-label">Montant reçu</label>
+                              <input name="amount" type="number" min={1} defaultValue={p.amount} className="field !min-h-[2.5rem] w-32 !py-1.5 text-sm" />
+                            </div>
+                            <SubmitButton className="btn-primary btn-sm" pendingText="…">Confirmer le paiement</SubmitButton>
+                          </form>
+                          <form action={reviewPaymentProofAction} className="flex flex-wrap items-end gap-2">
+                            <input type="hidden" name="proofId" value={p.id} />
+                            <input type="hidden" name="op" value="refuse" />
+                            <input name="adminNote" placeholder="Motif (facultatif)" className="field !min-h-[2.5rem] w-44 !py-1.5 text-sm" />
+                            <SubmitButton className="btn-ghost btn-sm" confirm="Refuser cette capture ?">Refuser</SubmitButton>
+                          </form>
+                        </div>
+                      ) : (
+                        <p className={`text-xs font-semibold ${p.status === "acceptee" ? "text-emerald-700" : "text-red-700"}`}>{p.status === "acceptee" ? `Confirmée le ${dateFr(p.reviewedAt, true)}` : `Refusée${p.adminNote ? ` : ${p.adminNote}` : ""}`}</p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+
           {!e.cancelled && remaining > 0 && (
-            <Panel title="Enregistrer un paiement en espèces">
+            <Panel title="Enregistrer un paiement reçu">
               <form action={recordPaymentAction} className="grid gap-4 sm:grid-cols-2">
                 <input type="hidden" name="enrollmentId" value={e.id} />
                 <div>
@@ -72,6 +114,8 @@ export default async function AdminInscription({ params }: { params: Promise<{ i
                   <label className="field-label">Mode de paiement</label>
                   <select name="method" className="field !min-h-[2.75rem] !py-2 text-sm">
                     <option value="especes">Espèces</option>
+                    <option value="orange_money">Orange Money</option>
+                    <option value="mtn_momo">MTN Mobile Money</option>
                   </select>
                 </div>
                 <div>

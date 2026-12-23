@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { and, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
-import { enrollments, users } from "@/db/schema";
+import { enrollments, paymentProofs, users } from "@/db/schema";
 import { AdminHeader, Panel } from "@/components/admin-ui";
 import { StatusBadge } from "@/components/StatusBadge";
 import { dateFr, fcfa, STATUS_LABELS } from "@/lib/format";
@@ -24,10 +24,15 @@ export default async function AdminInscriptions({ searchParams }: { searchParams
     .where(conds.length ? and(...conds) : undefined)
     .orderBy(desc(enrollments.createdAt))
     .limit(300);
+  const pendingProofs = await db.select({ id: paymentProofs.enrollmentId }).from(paymentProofs).where(eq(paymentProofs.status, "en_attente"));
+  const withProof = new Set(pendingProofs.map((p) => p.id));
   const tabs = [["", "Toutes"], ...Object.entries(STATUS_LABELS)];
   return (
     <div>
-      <AdminHeader title="Inscriptions & paiements" text="Recherchez un dossier, enregistrez les paiements en espèces et validez les inscriptions." />
+      <AdminHeader title="Inscriptions & paiements" text="Recherchez un dossier, vérifiez les captures Mobile Money, enregistrez les paiements et validez les inscriptions." />
+      {withProof.size > 0 && (
+        <p className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><strong>{pendingProofs.length} capture{pendingProofs.length > 1 ? "s" : ""} de paiement</strong> à vérifier : ouvrez les dossiers marqués « Capture à vérifier ».</p>
+      )}
       <div className="mb-5 flex flex-wrap gap-2">
         {tabs.map(([k, l]) => (
           <Link key={k} href={`/admin/inscriptions${k ? `?statut=${k}` : ""}`} className={`rounded-full px-4 py-2 text-sm font-medium ${(statut || "") === k ? "bg-ink text-white" : "border border-line bg-white text-ink-soft hover:text-brand-700"}`}>{l}</Link>
@@ -52,7 +57,7 @@ export default async function AdminInscriptions({ searchParams }: { searchParams
                   <td className="py-3">{u.firstName} {u.lastName}<br /><span className="text-xs text-ink-mute">{u.phone} · {u.city}</span></td>
                   <td className="py-3">{e.formationTitle}<br /><span className="text-xs text-ink-mute">{e.planLabel}{!e.durationConfirmed && " · durée à confirmer"}</span></td>
                   <td className="py-3"><span className="font-semibold">{fcfa(e.amountPaid)}</span><br /><span className="text-xs text-ink-mute">sur {fcfa(e.totalDue)}</span></td>
-                  <td className="py-3"><StatusBadge status={e.status} /></td>
+                  <td className="py-3"><StatusBadge status={e.status} />{withProof.has(e.id) && <span className="mt-1 block w-fit rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Capture à vérifier</span>}</td>
                   <td className="py-3 text-right"><Link href={`/admin/inscriptions/${e.id}`} className="btn btn-ghost btn-sm">Gérer</Link></td>
                 </tr>
               ))}

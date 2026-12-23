@@ -24,6 +24,9 @@ export const metadata: Metadata = {
     "microblading Douala",
     "Herman Fashion",
   ],
+  applicationName: "Herman Fashion",
+  appleWebApp: { capable: true, title: "Herman Fashion", statusBarStyle: "default" },
+  icons: { icon: [{ url: "/app/icon-192.png", sizes: "192x192" }], apple: "/app/apple-touch-icon.png" },
   openGraph: {
     type: "website",
     locale: "fr_FR",
@@ -36,6 +39,7 @@ export const viewport: Viewport = {
   themeColor: "#f47a20",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

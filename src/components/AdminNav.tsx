@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import clsx from "clsx";
-import { BookOpen, UserCog, Building2, ChartColumn, ClipboardList, DoorOpen, Images, FileText, HelpCircle, Image as ImageIcon, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquare, Newspaper, Quote, Tags, Users, X, ExternalLink } from "lucide-react";
+import { BookOpen, UserCog, Scissors, Building2, ChartColumn, ClipboardList, DoorOpen, Images, FileText, HelpCircle, Image as ImageIcon, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquare, Newspaper, Quote, Tags, Users, X, ExternalLink } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "./Logo";
 
@@ -13,6 +13,7 @@ const GROUPS = [
     { href: "/admin", label: "Tableau de bord", icon: LayoutDashboard, exact: true },
     { href: "/admin/visiteurs", label: "Registre des visiteurs", icon: DoorOpen },
     { href: "/admin/inscriptions", label: "Inscriptions & paiements", icon: ClipboardList, badge: "pending" },
+    { href: "/admin/salon", label: "Salon (caisse)", icon: Scissors },
     { href: "/admin/utilisateurs", label: "Utilisateurs", icon: Users },
     { href: "/admin/messages", label: "Service client", icon: MessageSquare, badge: "messages" },
     { href: "/admin/rapports", label: "Rapports", icon: ChartColumn },

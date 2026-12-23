@@ -28,8 +28,9 @@ function back(fd: FormData, fallback: string) {
 }
 function done(path: string, msg: string, kind: "ok" | "error" = "ok"): never {
   revalidatePath("/", "layout");
-  const sep = path.includes("?") ? "&" : "?";
-  redirect(`${path}${sep}${kind}=${encodeURIComponent(msg)}`);
+  const [base, hash] = path.split("#");
+  const sep = base.includes("?") ? "&" : "?";
+  redirect(`${base}${sep}${kind}=${encodeURIComponent(msg)}${hash ? `#${hash}` : ""}`);
 }
 async function imageFrom(fd: FormData, field = "image") {
   const file = fd.get(`${field}File`);
@@ -465,4 +466,35 @@ export async function resetPasswordAction(fd: FormData) {
   const db = await getDb();
   await db.update(s.users).set({ passwordHash: await bcrypt.hash(temp, 10) }).where(eq(s.users.id, id));
   done("/admin/utilisateurs", `Mot de passe provisoire : ${temp} — communiquez-le à l'utilisateur, qui pourra le modifier dans son profil.`);
+}
+
+/* ---------------------------------------------------------------- captures de paiement */
+export async function reviewPaymentProofAction(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = int(fd, "proofId");
+  const op = str(fd, "op");
+  const db = await getDb();
+  const [p] = await db.select().from(s.paymentProofs).where(eq(s.paymentProofs.id, id)).limit(1);
+  if (!p) done("/admin/inscriptions", "Capture introuvable.", "error");
+  const path = `/admin/inscriptions/${p.enrollmentId}#captures`;
+  if (p.status !== "en_attente") done(path, "Cette capture a déjà été traitée.", "error");
+  const [e] = await db.select().from(s.enrollments).where(eq(s.enrollments.id, p.enrollmentId)).limit(1);
+  if (!e) done("/admin/inscriptions", "Inscription introuvable.", "error");
+  if (op === "refuse") {
+    const why = str(fd, "adminNote", 500);
+    await db.update(s.paymentProofs).set({ status: "refusee", adminNote: why, reviewedById: admin.id, reviewedAt: new Date() }).where(eq(s.paymentProofs.id, id));
+    await notify(db, e.userId, "Capture de paiement non validée", `Votre capture de ${fcfa(p.amount)} pour ${e.reference} n'a pas pu être validée.${why ? ` Motif : ${why}` : ""} Contactez l'administration ou envoyez une nouvelle capture.`, `/espace/inscriptions/${e.id}`);
+    done(path, "Capture refusée, l'apprenante est prévenue.");
+  }
+  const amount = int(fd, "amount") || p.amount;
+  if (amount <= 0) done(path, "Montant invalide.", "error");
+  const [pay] = await db
+    .insert(s.payments)
+    .values({ enrollmentId: e.id, amount, method: p.method === "mtn_momo" || p.method === "orange_money" ? p.method : "especes", label: str(fd, "label", 200) || "Paiement Mobile Money", reference: p.reference, note: `Capture n° ${p.id}`, receivedAt: p.createdAt, recordedById: admin.id })
+    .returning();
+  await db.update(s.paymentProofs).set({ status: "acceptee", amount, paymentId: pay.id, reviewedById: admin.id, reviewedAt: new Date() }).where(eq(s.paymentProofs.id, id));
+  const r = await recomputeEnrollment(db, e.id);
+  const remaining = r ? Math.max(0, r.after.totalDue - r.after.amountPaid) : 0;
+  await notify(db, e.userId, `Paiement confirmé — ${fcfa(amount)}`, `Votre paiement Mobile Money pour ${e.reference} est confirmé.${remaining > 0 ? ` Reste à régler : ${fcfa(remaining)}.` : " Votre formation est entièrement réglée."}`, `/espace/inscriptions/${e.id}`);
+  done(path, `Capture acceptée : paiement de ${fcfa(amount)} enregistré.`);
 }

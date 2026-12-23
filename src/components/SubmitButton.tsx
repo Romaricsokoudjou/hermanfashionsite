@@ -11,6 +11,7 @@ export function SubmitButton({
   name,
   value,
   confirm,
+  ariaLabel,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -18,6 +19,7 @@ export function SubmitButton({
   name?: string;
   value?: string;
   confirm?: string;
+  ariaLabel?: string;
 }) {
   const { pending } = useFormStatus();
   return (
@@ -25,6 +27,7 @@ export function SubmitButton({
       type="submit"
       name={name}
       value={value}
+      aria-label={ariaLabel}
       disabled={pending}
       onClick={(e) => {
         if (confirm && !window.confirm(confirm)) e.preventDefault();

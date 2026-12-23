@@ -1,5 +1,6 @@
 "use server";
 
+import { pushAdmins } from "@/lib/push";
 import { and, eq, gte } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
@@ -38,6 +39,7 @@ export async function registerVisitAction(fd: FormData) {
       note: str(fd, "note", 1000),
       origin: "qr",
     });
+    await pushAdmins({ title: "Nouveau visiteur à l'accueil", body: `${fullName} · ${VISIT_REASONS[reason] || "Visite"}`, url: "/admin/visiteurs?p=jour", tag: "visiteur" });
   }
   redirect(`/visite?merci=${encodeURIComponent(fullName.split(" ")[0] || "1")}`);
 }

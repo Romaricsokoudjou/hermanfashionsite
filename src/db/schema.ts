@@ -22,7 +22,8 @@ export const users = pgTable("users", {
   country: text("country").notNull().default("Cameroun"),
   city: text("city").notNull().default("Douala"),
   passwordHash: text("password_hash").notNull(),
-  role: text("role").notNull().default("apprenant"), // apprenant | admin
+  role: text("role").notNull().default("apprenant"), // apprenant | admin | caissiere
+  active: boolean("active").notNull().default(true),
   // Préparé pour le futur programme de parrainage (non actif en V1)
   referralCode: text("referral_code").unique(),
   referredById: integer("referred_by_id"),
@@ -273,6 +274,77 @@ export const visitors = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
+/* Salon : prestations et passages des clientes (caisse)               */
+/* ------------------------------------------------------------------ */
+export const salonServices = pgTable("salon_services", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  defaultPrice: integer("default_price").notNull().default(0),
+  sortOrder: integer("sort_order").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+});
+
+export const salonVisits = pgTable(
+  "salon_visits",
+  {
+    id: serial("id").primaryKey(),
+    clientName: text("client_name").notNull(),
+    phone: text("phone").notNull().default(""),
+    serviceId: integer("service_id"),
+    serviceName: text("service_name").notNull(),
+    details: text("details").notNull().default(""),
+    amount: integer("amount").notNull(),
+    // especes | orange_money | mtn_momo | autre
+    method: text("method").notNull().default("especes"),
+    centreId: integer("centre_id"),
+    recordedById: integer("recorded_by_id"),
+    recordedByName: text("recorded_by_name").notNull().default(""),
+    visitedAt: timestamp("visited_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("salon_visits_visited_idx").on(t.visitedAt)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Captures de paiement envoyées par les apprenantes                   */
+/* ------------------------------------------------------------------ */
+export const paymentProofs = pgTable(
+  "payment_proofs",
+  {
+    id: serial("id").primaryKey(),
+    enrollmentId: integer("enrollment_id").notNull().references(() => enrollments.id, { onDelete: "cascade" }),
+    userId: integer("user_id").notNull(),
+    amount: integer("amount").notNull(),
+    // orange_money | mtn_momo | virement | autre
+    method: text("method").notNull().default("orange_money"),
+    reference: text("reference").notNull().default(""),
+    imageUrl: text("image_url").notNull(),
+    note: text("note").notNull().default(""),
+    // en_attente | acceptee | refusee
+    status: text("status").notNull().default("en_attente"),
+    adminNote: text("admin_note").notNull().default(""),
+    paymentId: integer("payment_id"),
+    reviewedById: integer("reviewed_by_id"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("payment_proofs_status_idx").on(t.status)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Notifications sonores sur téléphone (Web Push)                      */
+/* ------------------------------------------------------------------ */
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  userAgent: text("user_agent").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/* ------------------------------------------------------------------ */
 /* Secrets techniques générés automatiquement (jamais affichés)        */
 /* ------------------------------------------------------------------ */
 export const appSecrets = pgTable("app_secrets", {
@@ -292,3 +364,6 @@ export type Media = typeof media.$inferSelect;
 export type Testimonial = typeof testimonials.$inferSelect;
 export type News = typeof news.$inferSelect;
 export type Visitor = typeof visitors.$inferSelect;
+export type SalonService = typeof salonServices.$inferSelect;
+export type SalonVisit = typeof salonVisits.$inferSelect;
+export type PaymentProof = typeof paymentProofs.$inferSelect;

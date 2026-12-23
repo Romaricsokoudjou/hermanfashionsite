@@ -55,7 +55,13 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         <Kpi label="Visiteurs entrés" value={String(recap.visiteurs.total)} hint="registre d'accueil" tone="brand" />
         <Kpi label="Demandes d'inscription" value={String(recap.inscriptions.demandes)} hint={`${recap.comptes_crees} compte(s) créé(s)`} />
         <Kpi label="Diplômés" value={String(recap.inscriptions.diplomes)} hint={`${recap.situation_actuelle.diplomes_au_total} au total`} />
-        <Kpi label="Encaissé" value={fcfa(recap.finances.encaisse_fcfa)} hint={`${recap.finances.nombre_paiements} paiement(s)`} tone="dark" />
+        <Kpi label="Encaissé (formations)" value={fcfa(recap.finances.encaisse_fcfa)} hint={`${recap.finances.nombre_paiements} paiement(s)`} tone="dark" />
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi label="Clientes du salon" value={String(recap.salon.clientes)} hint="notées à la caisse" tone="brand" />
+        <Kpi label="Encaissé au salon" value={fcfa(recap.salon.encaisse_fcfa)} hint={recap.salon.clientes ? `panier moyen ${fcfa(recap.salon.panier_moyen_fcfa)}` : undefined} />
+        <Kpi label="Total encaissé" value={fcfa(recap.total_encaisse_formation_et_salon_fcfa)} hint="formations + salon" tone="dark" />
+        <Kpi label="Captures à vérifier" value={String(recap.situation_actuelle.captures_de_paiement_a_verifier)} hint="paiements Mobile Money envoyés" />
       </div>
       <p className="mb-3 mt-8 text-xs font-semibold uppercase tracking-wider text-ink-mute">Aujourd&apos;hui</p>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

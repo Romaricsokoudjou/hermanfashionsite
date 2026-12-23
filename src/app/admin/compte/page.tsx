@@ -1,6 +1,8 @@
-import { KeyRound, Mail } from "lucide-react";
+import { KeyRound, Mail, Smartphone } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { EmailForm, PasswordForm } from "@/components/forms";
+import { InstallAppCard } from "@/components/AppInstall";
+import { NotificationSettings } from "@/components/AlertSound";
 
 export const metadata = { title: "Mon compte" };
 
@@ -20,6 +22,15 @@ export default async function MonCompte() {
       <div className="card p-6 md:p-8">
         <h2 className="flex items-center gap-2 font-display text-2xl"><KeyRound className="h-5 w-5 text-brand-600" /> Mot de passe</h2>
         <div className="mt-6"><PasswordForm /></div>
+      </div>
+      <div id="notifications" className="card p-6 md:p-8">
+        <h2 className="font-display text-2xl">Notifications sonores</h2>
+        <p className="mt-2 text-sm text-ink-soft">Le téléphone sonne à chaque nouvelle inscription, capture de paiement, cliente du salon, visiteur ou message.</p>
+        <div className="mt-5"><NotificationSettings /></div>
+      </div>
+      <div id="appli" className="card p-6 md:p-8">
+        <h2 className="flex items-center gap-2 font-display text-2xl"><Smartphone className="h-5 w-5 text-brand-600" /> Application</h2>
+        <div className="mt-6"><InstallAppCard variant="admin" /></div>
       </div>
     </div>
   );

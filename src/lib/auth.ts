@@ -74,7 +74,7 @@ export async function getCurrentUser(): Promise<User | null> {
   if (!session) return null;
   const db = await getDb();
   const [user] = await db.select().from(users).where(eq(users.id, session.uid)).limit(1);
-  return user ?? null;
+  return user && user.active ? user : null;
 }
 
 export async function requireUser(next = "/espace"): Promise<User> {
@@ -86,6 +86,18 @@ export async function requireUser(next = "/espace"): Promise<User> {
 export async function requireAdmin(): Promise<User> {
   const user = await getCurrentUser();
   if (!user) redirect(`/connexion?next=/admin`);
-  if (user.role !== "admin") redirect("/espace");
+  if (user.role !== "admin") redirect(user.role === "caissiere" ? "/caisse" : "/espace");
   return user;
+}
+
+/** Caisse du salon : réservée aux caissières et aux administrateurs. */
+export async function requireCaisse(): Promise<User> {
+  const user = await getCurrentUser();
+  if (!user) redirect(`/connexion?next=/caisse`);
+  if (user.role !== "caissiere" && user.role !== "admin") redirect("/espace");
+  return user;
+}
+
+export function homeFor(role: string) {
+  return role === "admin" ? "/admin" : role === "caissiere" ? "/caisse" : "/espace";
 }

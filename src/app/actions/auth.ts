@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
-import { createSession, destroySession, requireUser } from "@/lib/auth";
+import { createSession, destroySession, homeFor, requireUser } from "@/lib/auth";
 import { notify } from "@/lib/enrollments";
 
 export type FormState = { error?: string; fields?: Record<string, string>; ok?: string } | undefined;
@@ -66,8 +66,9 @@ export async function loginAction(_: FormState, formData: FormData): Promise<For
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
     return { error: "E-mail ou mot de passe incorrect.", fields: { email } };
   }
+  if (!user.active) return { error: "Ce compte est désactivé. Contactez l'administration.", fields: { email } };
   await createSession(user);
-  const fallback = user.role === "admin" ? "/admin" : "/espace";
+  const fallback = homeFor(user.role);
   redirect(safeNext(formData.get("next"), fallback));
 }
 

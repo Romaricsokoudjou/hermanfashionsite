@@ -44,7 +44,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                     <form action={setUserRoleAction} className="flex items-center gap-2">
                       <input type="hidden" name="userId" value={u.id} />
                       <input type="hidden" name="role" value={u.role === "admin" ? "apprenant" : "admin"} />
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${u.role === "admin" ? "bg-night text-white" : "bg-brand-50 text-brand-800"}`}>{u.role === "admin" ? "Admin" : "Apprenant"}</span>
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${u.role === "admin" ? "bg-night text-white" : "bg-brand-50 text-brand-800"}`}>{u.role === "admin" ? "Admin" : u.role === "caissiere" ? "Caissière" : "Apprenant"}</span>
                       <SubmitButton className="btn-ghost btn-sm !h-8 !px-3 text-xs" confirm={u.role === "admin" ? "Retirer les droits administrateur ?" : "Donner les droits administrateur à ce compte ?"}>
                         {u.role === "admin" ? "Retirer admin" : "Rendre admin"}
                       </SubmitButton>

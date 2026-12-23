@@ -52,7 +52,7 @@ export function SiteHeader({ user, formations, unread, logo }: { user: NavUser; 
     document.body.style.overflow = open ? "hidden" : "";
   }, [open]);
 
-  const accountHref = user ? (user.role === "admin" ? "/admin" : "/espace") : "/connexion";
+  const accountHref = user ? (user.role === "admin" ? "/admin" : user.role === "caissiere" ? "/caisse" : "/espace") : "/connexion";
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
 
   const openMega = () => {

@@ -15,7 +15,7 @@ export function WhatsAppButton({ number, logo }: { number: string; logo?: string
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Écrire à Herman FASHION sur WhatsApp"
-      className="group fixed bottom-5 right-5 z-40 flex items-center gap-3 md:bottom-7 md:right-7"
+      className="group fixed bottom-24 right-4 z-40 flex items-center gap-3 md:bottom-7 md:right-7"
     >
       <span className="pointer-events-none hidden whitespace-nowrap rounded-full bg-night px-4 py-2 text-xs font-semibold text-white shadow-lift transition-opacity sm:block sm:opacity-0 sm:group-hover:opacity-100">
         Écrivez-nous sur WhatsApp

@@ -9,6 +9,9 @@ import { getCentres, getFormations, getSettings } from "@/lib/data";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { AppTabBar } from "@/components/AppTabBar";
+import { AppInstall } from "@/components/AppInstall";
+import { AlertSound } from "@/components/AlertSound";
 import { RevealObserver } from "@/components/Reveal";
 import { Toast } from "@/components/Toast";
 
@@ -37,7 +40,14 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SiteHeader user={user ? { firstName: user.firstName, role: user.role } : null} formations={nav} unread={unread} logo={settings.logo_url} />
       <main className="flex-1">{children}</main>
       <SiteFooter settings={settings} formations={nav} centres={centres} />
+      <AppTabBar
+        signedIn={!!user}
+        accountHref={user ? (user.role === "admin" ? "/admin" : user.role === "caissiere" ? "/caisse" : "/espace") : "/connexion"}
+        enrollHref={user ? "/espace/inscriptions/nouvelle" : "/inscription"}
+      />
       <WhatsAppButton number={settings.whatsapp} logo={settings.logo_url} />
+      <AppInstall />
+      {user && <AlertSound />}
       <RevealObserver />
       <Suspense>
         <Toast />

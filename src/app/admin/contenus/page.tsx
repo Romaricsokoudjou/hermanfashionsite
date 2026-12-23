@@ -33,6 +33,11 @@ export default async function AdminContenus() {
           <div className="space-y-4">
             <Area label="Conditions d'admission générales" name="admission_conditions" defaultValue={s.admission_conditions} rows={4} hint="À compléter par la direction (âge, niveau, pièces à fournir…)." />
             <Area label="Modalités de règlement (affichées au candidat)" name="payment_instructions" defaultValue={s.payment_instructions} rows={4} />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Input label="Numéro Orange Money" name="orange_money_number" defaultValue={s.orange_money_number} placeholder="6.. .. .. .." hint="Affiché aux apprenantes pour payer à distance." />
+              <Input label="Numéro MTN Mobile Money" name="mtn_momo_number" defaultValue={s.mtn_momo_number} placeholder="6.. .. .. .." />
+              <Input label="Nom du titulaire" name="momo_account_name" defaultValue={s.momo_account_name} placeholder="Ex. HERMAN FASHION" hint="Nom qui s'affiche lors du transfert." />
+            </div>
             <Area label="Références administratives officielles" name="admin_references" defaultValue={s.admin_references} rows={3} hint="Agrément, arrêté, autorisation… uniquement les références officielles de l'établissement." />
           </div>
         </Panel>

@@ -34,14 +34,26 @@ export async function computeRecap(period: Period) {
   if (period.from) pConds.push(gte(s.payments.receivedAt, period.from));
   if (period.to) pConds.push(lt(s.payments.receivedAt, period.to));
 
-  const [visitors, enrollments, payments, learners, centres, unread] = await Promise.all([
+  const sConds: SQL[] = [];
+  if (period.from) sConds.push(gte(s.salonVisits.visitedAt, period.from));
+  if (period.to) sConds.push(lt(s.salonVisits.visitedAt, period.to));
+  const [visitors, enrollments, payments, learners, centres, unread, salon, proofsPending] = await Promise.all([
     db.select().from(s.visitors).where(vConds.length ? and(...vConds) : undefined),
     db.select().from(s.enrollments),
     db.select({ amount: s.payments.amount, enrollmentId: s.payments.enrollmentId }).from(s.payments).where(pConds.length ? and(...pConds) : undefined),
     db.select({ createdAt: s.users.createdAt }).from(s.users).where(eq(s.users.role, "apprenant")),
     db.select({ id: s.centres.id, name: s.centres.name }).from(s.centres),
     db.select({ id: s.conversations.id }).from(s.conversations).where(eq(s.conversations.unreadForAdmin, true)),
+    db.select({ amount: s.salonVisits.amount, serviceName: s.salonVisits.serviceName, method: s.salonVisits.method }).from(s.salonVisits).where(sConds.length ? and(...sConds) : undefined),
+    db.select({ id: s.paymentProofs.id }).from(s.paymentProofs).where(eq(s.paymentProofs.status, "en_attente")),
   ]);
+  const salonTotal = salon.reduce((t, v) => t + v.amount, 0);
+  const salonByService: Record<string, { clientes: number; montant_fcfa: number }> = {};
+  for (const v of salon) {
+    const e = (salonByService[v.serviceName] ||= { clientes: 0, montant_fcfa: 0 });
+    e.clientes++;
+    e.montant_fcfa += v.amount;
+  }
   const centreName = new Map(centres.map((c) => [c.id, c.name]));
   const active = enrollments.filter((e) => !e.cancelled);
 
@@ -98,12 +110,20 @@ export async function computeRecap(period: Period) {
       encaisse_fcfa: cashed,
       nombre_paiements: payments.length,
     },
+    salon: {
+      clientes: salon.length,
+      encaisse_fcfa: salonTotal,
+      panier_moyen_fcfa: salon.length ? Math.round(salonTotal / salon.length) : 0,
+      par_prestation: salonByService,
+    },
+    total_encaisse_formation_et_salon_fcfa: cashed + salonTotal,
     situation_actuelle: {
       apprenants_en_formation: inTraining.length,
       demandes_en_attente_de_paiement: awaitingPayment.length,
       diplomes_au_total: active.filter((e) => e.graduatedAt).length,
       reste_a_percevoir_fcfa: outstanding,
       messages_non_lus: unread.length,
+      captures_de_paiement_a_verifier: proofsPending.length,
     },
     taux_visiteurs_vers_inscription_pct: visitors.length ? Math.round((requested.length / visitors.length) * 100) : null,
     par_formation: byFormation,
@@ -140,9 +160,16 @@ export function writtenReport(r: Recap, siteName = "Herman FASHION") {
   L.push(`- Encaissé sur la période : ${fcfa(r.finances.encaisse_fcfa)} (${plural(r.finances.nombre_paiements, "paiement", "paiements")}).`);
   L.push(`- Reste à percevoir aujourd'hui : ${fcfa(r.situation_actuelle.reste_a_percevoir_fcfa)}.`);
   L.push("");
-  L.push("5. Situation aujourd'hui");
+  L.push("5. Salon");
+  L.push(`- ${plural(r.salon.clientes, "cliente servie", "clientes servies")} au salon, ${fcfa(r.salon.encaisse_fcfa)} encaissés${r.salon.clientes ? ` (panier moyen ${fcfa(r.salon.panier_moyen_fcfa)})` : ""}.`);
+  const prest = Object.entries(r.salon.par_prestation).sort((a, b) => b[1].montant_fcfa - a[1].montant_fcfa);
+  if (prest.length) L.push(`- Prestations : ${prest.map(([k, v]) => `${k} (${v.clientes}, ${fcfa(v.montant_fcfa)})`).join(", ")}.`);
+  L.push(`- Total encaissé formations + salon : ${fcfa(r.total_encaisse_formation_et_salon_fcfa)}.`);
+  L.push("");
+  L.push("6. Situation aujourd'hui");
   L.push(`- ${plural(r.situation_actuelle.apprenants_en_formation, "apprenant en formation", "apprenants en formation")}.`);
   L.push(`- ${plural(r.situation_actuelle.demandes_en_attente_de_paiement, "demande attend", "demandes attendent")} un premier paiement.`);
+  if (r.situation_actuelle.captures_de_paiement_a_verifier) L.push(`- ${plural(r.situation_actuelle.captures_de_paiement_a_verifier, "capture de paiement attend", "captures de paiement attendent")} une vérification.`);
   if (r.situation_actuelle.messages_non_lus) L.push(`- ${plural(r.situation_actuelle.messages_non_lus, "message non lu", "messages non lus")} au service client.`);
   return L.join("\n");
 }
@@ -150,7 +177,7 @@ export function writtenReport(r: Recap, siteName = "Herman FASHION") {
 /** Texte prêt à coller dans n'importe quelle IA (ChatGPT, Claude, Gemini…) pour obtenir un rapport clair. */
 export function promptForAI(r: Recap, siteName = "Herman FASHION") {
   return [
-    `Tu es l'assistant de direction du centre de formation professionnelle ${siteName} (métiers de la beauté et du bien-être, Douala, Cameroun).`,
+    `Tu es l'assistant de direction du centre de formation professionnelle ${siteName} (métiers de la beauté et du bien-être, avec un salon de beauté, Douala, Cameroun).`,
     `Voici le récapitulatif chiffré de la période « ${r.periode.libelle} », extrait de notre site. Les montants sont en FCFA.`,
     "Rédige en français un rapport clair et court pour la direction : faits marquants, points forts, points d'attention, et 3 actions concrètes à mener. N'invente aucun chiffre qui ne figure pas dans les données.",
     "",

@@ -114,3 +114,11 @@ npm run build          # build de production
 npm run start          # serveur de production
 npx drizzle-kit generate --name <nom>   # nouvelle migration après modification de src/db/schema.ts
 ```
+
+## Applis, salon et paiements à distance
+
+- **Appli Herman Fashion** (publique) : le site s'installe comme une appli sur Android (bannière « Télécharger l'appli » à l'ouverture, et bouton dans Mon espace → Mon profil). Sur iPhone : Partager → Sur l'écran d'accueil.
+- **Appli Herman Fashion Admin** : s'installe depuis l'administration (bannière, ou Mon compte → Application). Icône à part, ouvre seulement l'administration.
+- **Notifications sonores** : Mon compte → Notifications sonores. Les clés sont créées automatiquement (ou `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`). Sur iPhone, il faut iOS 16.4 ou plus et l'appli installée sur l'écran d'accueil.
+- **Caisse du salon** : Administration → Salon (caisse) pour créer un compte caissière ; elle se connecte et arrive sur `/caisse`.
+- **Captures de paiement** : numéros Orange Money / MTN dans Contenus & coordonnées ; les captures arrivent dans Inscriptions & paiements. Elles demandent le stockage Vercel Blob (`BLOB_READ_WRITE_TOKEN`) pour être conservées.
